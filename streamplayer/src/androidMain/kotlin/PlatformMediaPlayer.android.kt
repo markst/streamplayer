@@ -169,6 +169,16 @@ actual class PlatformMediaPlayer actual constructor() {
         }
     }
 
+    actual fun playQueue(items: List<QueueItem>, startIndex: Int, resolver: QueueItemResolver): Unit = unsupportedQueue()
+
+    actual fun nextItem(): Unit = unsupportedQueue()
+
+    actual fun previousItem(): Unit = unsupportedQueue()
+
+    actual fun jumpToItem(index: Int): Unit = unsupportedQueue()
+
+    actual fun subscribeQueue(callback: (QueueState?) -> Unit): Unit = unsupportedQueue()
+
     // Release ExoPlayer resources
     fun release() {
         exoPlayer.release()
@@ -190,3 +200,5 @@ internal fun Metadata.toStreamMetadata(): StreamMetadata? {
     }
     return if (title == null && artist == null) null else StreamMetadata(title, artist)
 }
+
+private fun unsupportedQueue(): Nothing = throw UnsupportedOperationException("Queue playback is not implemented on Android yet")
