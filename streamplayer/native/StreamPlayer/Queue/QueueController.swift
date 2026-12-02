@@ -85,8 +85,7 @@ final class QueueController {
 
     func previous() {
         guard let queue else { return }
-        let elapsed = player.currentTime().seconds
-        let target = queue.previousIndex(elapsed: elapsed.isNaN ? 0 : elapsed)
+        let target = queue.previousIndex(elapsed: player.currentTime().finiteSeconds)
         if target == queue.currentIndex, player.currentItem != nil {
             player.seek(to: .zero)
         } else {

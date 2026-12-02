@@ -190,7 +190,7 @@ import Combine
                     .map {
                         Progress(
                             id: item.hash,
-                            progress: player.currentTime().seconds,
+                            progress: player.currentTime().finiteSeconds,
                             duration: $0.1.seconds
                         )
                     }
