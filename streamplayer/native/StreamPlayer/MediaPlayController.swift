@@ -20,11 +20,23 @@ import Combine
     /// Lock-screen / headphone next- and previous-track buttons. Set these to let the app switch
     /// between streams; the buttons are hidden while they are nil.
     @objc public var onNextTrack: (() -> Void)? {
-        didSet { remoteCommandCenter?.onNextTrack = onNextTrack }
+        didSet { updateTrackCommands() }
     }
     @objc public var onPreviousTrack: (() -> Void)? {
-        didSet { remoteCommandCenter?.onPreviousTrack = onPreviousTrack }
+        didSet { updateTrackCommands() }
     }
+
+    /// Queue playback; the public API is in MediaPlayController+Queue.swift.
+    internal lazy var queueController = QueueController(
+        player: player,
+        progress: playProgress,
+        errors: errorPublisher,
+        makeItem: { [unowned self] url, info in
+            CustomAVPlayerItem(url: url, info: info, userAgent: self.userAgent, preferredForwardBufferDuration: self.forwardBufferSeconds)
+        }
+    )
+    /// Internal wiring to `queueController`. Kept apart from `cancellables`, which `cancelSubscriptions()` empties.
+    internal var queueBindings = Set<AnyCancellable>()
     
     // MARK: - Init
 
@@ -54,9 +66,12 @@ import Combine
         )
 
         setupNotifications()
+        bindQueue()
 
-        // Replace `nowPlayingInfo` on completion
+        // Replace `nowPlayingInfo` on completion; a queue's own advance keeps it
         didPlayToEndTime
+            .receive(on: DispatchQueue.main)
+            .filter { [weak self] _ in self?.queueController.isActive == false }
             .map { _ in () }
             .handleEvents(receiveOutput: deactivateAudioSession)
             .map { _ in nil }
@@ -248,6 +263,7 @@ import Combine
 
     @objc public func play(url: URL, at position: NSNumber? = nil, info: NowPlayingInfo? = nil) {
         debugPrint(#function, url, position as Any)
+        queueController.clear()
         activateAudioSession()
 
         let playerItem = CustomAVPlayerItem(
@@ -282,6 +298,7 @@ import Combine
 
     @objc public func stop() {
         debugPrint(#function)
+        queueController.clear()
         player.pause()
         player.replaceCurrentItem(with: nil)
         nowPlayingInfo = nil

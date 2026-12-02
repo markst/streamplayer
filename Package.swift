@@ -16,6 +16,11 @@ let package = Package(
         .target(
             name: "StreamPlayer",
             path: "./streamplayer/native/StreamPlayer"
+        ),
+        .testTarget(
+            name: "StreamPlayerTests",
+            dependencies: ["StreamPlayer"],
+            path: "streamplayer/native/Tests/StreamPlayerTests"
         )
     ]
 )
