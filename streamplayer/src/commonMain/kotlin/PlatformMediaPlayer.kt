@@ -45,6 +45,13 @@ expect final class PlatformMediaPlayer constructor() {
     fun skip(delta: Double) // skip
     fun seekWithPosition(position: Double)
 
+    /**
+     * Replaces the title, artist and artwork shown for the item that is playing (media
+     * notification, lock screen) without interrupting audio. [mediaPlayerItem]'s url is ignored.
+     * Does nothing when nothing is loaded.
+     */
+    fun updateMetadata(mediaPlayerItem: MediaPlayerItem)
+
     fun subscribeState(callback: (PlaybackState) -> Unit)
     fun subscribeProgress(callback: (Progress) -> Unit)
     fun subscribeMetadata(callback: (StreamMetadata) -> Unit)

@@ -102,14 +102,9 @@ actual class PlatformMediaPlayer actual constructor() {
 
     actual fun playItem(mediaPlayerItem: MediaPlayerItem) {
         _metadata.value = StreamMetadata(null, null)
-        val metadata = MediaMetadata.Builder()
-            .setTitle(mediaPlayerItem.title)
-            .setArtist(mediaPlayerItem.artist)
-            .setArtworkUri(mediaPlayerItem.artworkUrl?.let { Uri.parse(it) })
-            .build()
         val mediaItem = MediaItem.Builder()
             .setUri(mediaPlayerItem.url)
-            .setMediaMetadata(metadata)
+            .setMediaMetadata(mediaPlayerItem.toMediaMetadata())
             .build()
         exoPlayer.setMediaItem(mediaItem)
         exoPlayer.prepare()
@@ -143,6 +138,19 @@ actual class PlatformMediaPlayer actual constructor() {
 
     actual fun seekWithPosition(position: Double) {
         exoPlayer.seekTo((position * 1000).toLong())
+    }
+
+    actual fun updateMetadata(mediaPlayerItem: MediaPlayerItem) {
+        // ExoPlayer must be called on its application thread (the main looper).
+        handler.post {
+            val current = exoPlayer.currentMediaItem ?: return@post
+            // Same URI, new metadata: media3 applies this in place without re-preparing, and the
+            // media session republishes it to the notification.
+            exoPlayer.replaceMediaItem(
+                exoPlayer.currentMediaItemIndex,
+                current.buildUpon().setMediaMetadata(mediaPlayerItem.toMediaMetadata()).build()
+            )
+        }
     }
 
     actual fun subscribeState(callback: (PlaybackState) -> Unit) {
@@ -186,6 +194,12 @@ actual class PlatformMediaPlayer actual constructor() {
         coroutineScope.cancel()
     }
 }
+
+private fun MediaPlayerItem.toMediaMetadata(): MediaMetadata = MediaMetadata.Builder()
+    .setTitle(title)
+    .setArtist(artist)
+    .setArtworkUri(artworkUrl?.let { Uri.parse(it) })
+    .build()
 
 /** Maps ID3 `TIT2`/`TPE1` frames to [StreamMetadata]; null when neither is present. */
 internal fun Metadata.toStreamMetadata(): StreamMetadata? {

@@ -169,12 +169,12 @@ final class QueueController {
         let title = resolved?.title ?? item.title
         let artist = resolved?.artist ?? item.artist
         let duration = item.duration?.doubleValue
-        let info: NowPlayingInfo
-        if let artworkURL = resolved?.artworkURL ?? item.artworkURL {
-            info = NowPlayingInfo(title: title, artist: artist, artworkURL: artworkURL, duration: duration)
-        } else {
-            info = NowPlayingInfo(title: title, artist: artist, duration: duration)
-        }
+        let info = NowPlayingInfo(
+            title: title,
+            artist: artist,
+            artworkURL: resolved?.artworkURL ?? item.artworkURL,
+            duration: duration
+        )
         info.isLive = false
         return info
     }

@@ -28,6 +28,14 @@ actual class PlatformMediaPlayer actual constructor() : MediaPlayController() {
         )
     }
 
+    actual fun updateMetadata(mediaPlayerItem: MediaPlayerItem) {
+        updateNowPlayingWithTitle(
+            title = mediaPlayerItem.title,
+            artist = mediaPlayerItem.artist,
+            artworkURL = mediaPlayerItem.artworkUrl?.toNSURL()
+        )
+    }
+
     actual fun subscribeState(callback: (PlaybackState) -> Unit) {
         subscribeStateWithCallback { state ->
             when (state) {

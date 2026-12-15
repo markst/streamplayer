@@ -20,18 +20,12 @@ public class NowPlayingInfo: NSObject {
     /// requests make AVPlayer report a large finite duration for a live stream.
     @objc public var isLive = false
 
-    public init(title: String, artist: String? = nil, artwork: PlatformImage? = nil, duration: Double? = nil) {
+    /// Pass `artworkURL` and the player's `ArtworkResolving` fetches the image asynchronously: Now Playing
+    /// shows the text immediately and the image once it arrives. An explicit `artwork` takes precedence.
+    public init(title: String, artist: String? = nil, artwork: PlatformImage? = nil, artworkURL: URL? = nil, duration: Double? = nil) {
         self.title = title
         self.artist = artist
         self.artwork = artwork
-        self.duration = duration
-    }
-
-    /// Artwork is fetched asynchronously by the player's `ArtworkResolving`; Now Playing
-    /// shows the text immediately and the image once it arrives.
-    public init(title: String, artist: String? = nil, artworkURL: URL, duration: Double? = nil) {
-        self.title = title
-        self.artist = artist
         self.artworkURL = artworkURL
         self.duration = duration
     }

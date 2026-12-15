@@ -101,7 +101,7 @@ For internet-radio streams, `PlatformMediaPlayer.playItem(item)` on iOS now uses
 - `userAgent` — sent as the `User-Agent` header of streams played afterwards (some radio servers reject requests without one).
 - `forwardBufferSeconds` — preferred forward buffer; 0 keeps the system default.
 - `onNextTrack` / `onPreviousTrack` — handlers for the lock-screen / headphone buttons; the buttons appear only while a handler is set.
-- `updateNowPlaying(subtitle:)` — sets the track text on the lock screen, keeping the title and artwork.
+- `updateNowPlaying(title:artist:artworkURL:)` — updates the lock screen without restarting playback; pass nil `title`/`artworkURL` to keep the current ones. From Kotlin use `updateMetadata(item)`.
 - `subscribeError(callback)` — `NSError` code and message for playback failures.
 
-Current track: AVPlayer treats most Shoutcast/Icecast servers as seekable files and never surfaces their in-band ICY metadata, so it only reports HLS/ID3 metadata through `subscribeMetadata`. Apps that need ICY titles for those servers should read them themselves and publish them with `updateNowPlaying(subtitle:)`.
+Current track: AVPlayer treats most Shoutcast/Icecast servers as seekable files and never surfaces their in-band ICY metadata, so it only reports HLS/ID3 metadata through `subscribeMetadata`. Apps that need ICY titles for those servers should read them themselves and publish them with `updateNowPlaying(title: nil, artist: …, artworkURL: nil)`.

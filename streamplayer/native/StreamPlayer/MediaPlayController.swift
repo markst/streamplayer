@@ -255,8 +255,7 @@ import Combine
     /// Plain-types overload for callers that cannot construct a `NowPlayingInfo` (Kotlin).
     /// `artist` is shown as the subtitle; `isLive` hides skip/seek and the progress bar.
     @objc public func play(url: URL, title: String, artist: String?, artworkURL: URL?, isLive: Bool) {
-        let info = artworkURL.map { NowPlayingInfo(title: title, artist: artist, artworkURL: $0) }
-            ?? NowPlayingInfo(title: title, artist: artist)
+        let info = NowPlayingInfo(title: title, artist: artist, artworkURL: artworkURL)
         info.isLive = isLive
         play(url: url, at: nil, info: info)
     }
@@ -304,11 +303,19 @@ import Combine
         nowPlayingInfo = nil
     }
 
-    /// Updates the track text shown on the lock screen (the station name and artwork stay).
-    @objc public func updateNowPlaying(subtitle: String?) {
+    /// Updates what the lock screen shows for the current item without restarting playback.
+    /// `artist` (the subtitle) is always replaced; a nil `title` or `artworkURL` keeps the current one.
+    /// Duration and the live flag are kept.
+    @objc public func updateNowPlaying(title: String?, artist: String?, artworkURL: URL?) {
         guard let info = nowPlayingInfo else { return }
-        let updated = NowPlayingInfo(title: info.title, artist: subtitle, artwork: info.artwork, duration: info.duration)
-        updated.artworkURL = info.artworkURL
+        // A new URL replaces any image that was supplied directly.
+        let updated = NowPlayingInfo(
+            title: title ?? info.title,
+            artist: artist,
+            artwork: artworkURL == nil ? info.artwork : nil,
+            artworkURL: artworkURL ?? info.artworkURL,
+            duration: info.duration
+        )
         updated.isLive = info.isLive
         updateNowPlaying(updated)
     }
