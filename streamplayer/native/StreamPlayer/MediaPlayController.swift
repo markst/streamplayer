@@ -209,6 +209,27 @@ import os
         nowPlayingInfo = nil
     }
 
+    /// Updates what the lock screen shows for the current item without restarting playback.
+    /// `artist` (the subtitle) is always replaced; a nil `title` or `artworkURL` keeps the current one.
+    /// Duration and the live flag are kept.
+    @objc public func updateNowPlaying(title: String?, artist: String?, artworkURL: URL?) {
+        guard let info = nowPlayingInfo else { return }
+        // A new URL replaces any image that was supplied directly.
+        updateNowPlaying(NowPlayingInfo(
+            title: title ?? info.title,
+            artist: artist,
+            artwork: artworkURL == nil ? info.artwork : nil,
+            artworkURL: artworkURL ?? info.artworkURL,
+            duration: info.duration,
+            isLive: info.isLive
+        ))
+    }
+
+    /// Replaces the Now Playing info for the current item, e.g. when live stream metadata changes.
+    @objc public func updateNowPlaying(_ info: NowPlayingInfo?) {
+        nowPlayingInfo = info
+    }
+
     @objc public func togglePlaying() {
         Logger.player.debug("togglePlaying")
         if player.rate != 0 {
