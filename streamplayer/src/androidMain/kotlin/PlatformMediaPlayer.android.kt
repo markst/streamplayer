@@ -19,6 +19,10 @@ import kotlinx.coroutines.flow.filterNotNull
 
 private const val POLL_INTERVAL_MS = 1000L // 1 second
 
+/**
+ * Create one instance per process. Each instance builds its own ExoPlayer and
+ * [MediaPlayerService] attaches to the most recently created one.
+ */
 actual class PlatformMediaPlayer actual constructor() {
     companion object {
         internal lateinit var appContext: android.content.Context
