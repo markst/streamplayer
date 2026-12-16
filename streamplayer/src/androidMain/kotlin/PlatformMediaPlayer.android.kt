@@ -201,7 +201,9 @@ actual class PlatformMediaPlayer actual constructor() {
     }
 }
 
-private fun MediaPlayerItem.toMediaMetadata(): MediaMetadata = MediaMetadata.Builder()
+private fun MediaPlayerItem.toMediaMetadata(): MediaMetadata = mediaMetadata(title, artist, artworkUrl)
+
+internal fun mediaMetadata(title: String?, artist: String?, artworkUrl: String?): MediaMetadata = MediaMetadata.Builder()
     .setTitle(title)
     .setArtist(artist)
     .setArtworkUri(artworkUrl?.let { Uri.parse(it) })

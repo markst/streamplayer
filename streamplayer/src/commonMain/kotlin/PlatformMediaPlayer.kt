@@ -35,6 +35,17 @@ interface PlatformMediaPlayerInterface {
     fun play()
 }
 
+/** One entry in a playback queue. `id` is app-defined and handed back to the resolver (e.g. a track permalink). */
+data class QueueItem(val id: String, val title: String, val artist: String?, val artworkUrl: String?, val duration: Double?)
+
+/** A playable URL for a queue item; non-null fields override the item's own Now Playing text and artwork. */
+data class ResolvedQueueItem(val url: String, val title: String?, val artist: String?, val artworkUrl: String?)
+
+data class QueueState(val items: List<QueueItem>, val currentIndex: Int)
+
+/** Supplies an item's stream when it is about to play. Call `completion` once: a result, or null and an error message. */
+fun interface QueueItemResolver { fun resolve(item: QueueItem, completion: (ResolvedQueueItem?, String?) -> Unit) }
+
 /** Callbacks passed to the `subscribe…` functions are delivered on the main thread. */
 expect final class PlatformMediaPlayer constructor() {
     fun playItem(mediaPlayerItem: MediaPlayerItem)
