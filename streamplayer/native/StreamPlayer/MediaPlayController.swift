@@ -42,7 +42,8 @@ import os
         )
         self.nowPlayingInfoCenter = .init(
             streamPlayer: self,
-            publisher: $nowPlayingInfo.eraseToAnyPublisher()
+            nowPlayingInfo: $nowPlayingInfo.eraseToAnyPublisher(),
+            artworkResolver: URLSessionArtworkResolver()
         )
 
         audioSession.commands
