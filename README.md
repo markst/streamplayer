@@ -77,3 +77,13 @@ Add the KMP framework to your Xcode project, then use `PlatformMediaPlayer` dire
 let player = PlatformMediaPlayer()
 player.playItem(mediaPlayerItem: myItem)
 ```
+
+### Now Playing artwork
+
+Pass an `artworkURL` and the player fetches the image asynchronously, publishing the text to Now Playing immediately and the artwork once it arrives:
+
+```swift
+player.play(url: stream, at: nil, info: NowPlayingInfo(title: "Show", artist: "Station", artworkURL: logoURL))
+```
+
+Fetching goes through an `ArtworkResolving`. The default, `URLSessionArtworkResolver`, uses `URLSession.shared` and its HTTP cache. Inject your own with `MediaPlayController(artworkResolver:)`. The `artwork:` image parameter still works and skips the resolver.
