@@ -11,7 +11,7 @@ import androidx.media3.exoplayer.ExoPlayer
  * Note: this stretches to fill rather than aspect-fitting, unlike iOS's
  * `PlayerLayerView` (`.resizeAspect`, letterboxed). Callers that need matching
  * behavior across platforms must size/crop the layout slot themselves (e.g.
- * fix the aspect ratio in the host layout, as `PlaybackVideoArea` does).
+ * fix the aspect ratio in the host layout).
  */
 class StreamPlayerVideoView(context: Context) : SurfaceView(context) {
     fun attach(player: ExoPlayer) {

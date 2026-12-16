@@ -4,8 +4,8 @@ package dev.markturnip.streamplayer
  * Opaque handle to a platform-native video surface (Android [android.view.SurfaceView],
  * iOS `AVPlayerLayer`-backed `UIView`) bound to a [PlatformMediaPlayer]'s underlying
  * player. Expose the platform view (e.g. via a `platformView` property on the actual
- * declaration) to embed it in host UI, as `streamplayer-compose`'s `VideoPlayer` does
- * with `AndroidView`/`UIKitView`.
+ * declaration) to embed it in host UI, for example with Compose's
+ * `AndroidView`/`UIKitView`.
  *
  * Scaling behavior is platform-specific: see each actual [videoView] implementation.
  */
