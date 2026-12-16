@@ -94,7 +94,12 @@ Check while implementing:
 - [x] **`StreamMetadata.EMPTY`** instead of repeating `StreamMetadata(null, null)`.
 - [x] **Android instances** — each `PlatformMediaPlayer()` builds an `ExoPlayer` and overwrites the global `instance`; make it a singleton or document it.
 - [x] **iOS actual** — remove `item!!` and the unchecked `it as NativeQueueItem`; add a `toNative()` mirror of `toCommon()`.
-- [ ] **(Design decision, breaking; deferred, still open)** the iOS actual extends `MediaPlayController`, leaking all Swift API into the Kotlin class. Composition would be cleaner.
+- [ ] **(Design decision, breaking; deferred, still open)** the iOS actual extends `MediaPlayController` (`actual class PlatformMediaPlayer : MediaPlayController()`), so every `@objc public` Swift member (`userAgent`, `forwardBufferSeconds`, `onNextTrack`, `updateNowPlaying`, `retryCurrentItem`, `repeatsQueue`, `avPlayer`, ...) is callable on the Kotlin class even though it is not part of the common API. It also couples the two sides: Swift renames can break the actuals (the `nextQueueItem` / `previousQueueItem` ObjC names exist only to stop the actuals recursing into Swift extension functions), and the Swift `init()` must stay a designated initializer for the subclass. Options:
+  1. **Accept it.** Keep the inheritance and close this item. Least work; the leak and the coupling stay.
+  2. **Shrink the leak, keep inheritance.** Make the Swift members Kotlin does not need non-`@objc`, or move the iOS-only extras (`userAgent`, `updateNowPlaying`, `repeatsQueue`, ...) onto a separate Swift type. Kotlin then sees only what the common API needs, with no forwarding code. The shadowing and initializer coupling remain.
+  3. **Composition with Kotlin delegation.** Hold the controller privately and avoid hand-written forwarding of `play()`, `pause()`, `stop()`, `skip` and `seekWithPosition` by declaring an `@objc` protocol in Swift with just the shared controls, making `MediaPlayController` conform to it, and writing `PlatformMediaPlayer : ThatProtocol by controller`. Open question: whether Kotlin accepts delegated members as the `actual` implementations of an `expect class` (otherwise explicit overrides come back); it needs a prototype. Protocol members must also have ObjC-compatible signatures. Hand-written forwarding of every common member (plain composition) was rejected as pure boilerplate.
+
+  Breaking for anything that calls iOS-only members through `PlatformMediaPlayer` (options 2 and 3). Recommended: option 2 if the leak matters, otherwise option 1; try option 3 only as a small experiment.
 
 ## 5. Build and config
 
