@@ -55,9 +55,7 @@ public class NowPlayingInfoCenter {
                 }
             }
             .sink {
-                if #available(iOS 13.0, *) {
-                    MPNowPlayingInfoCenter.default().playbackState = $0
-                }
+                MPNowPlayingInfoCenter.default().playbackState = $0
             }
             .store(in: &cancellables)
     }
@@ -85,19 +83,5 @@ public class NowPlayingInfoCenter {
         }
 
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nowPlayingInfo
-    }
-}
-
-extension Publisher where Output == Progress {
-    func filterSignficant(threshold: Double) -> AnyPublisher<Progress?, Failure> {
-        scan((Progress?.none, Progress?.none)) { previous, current in
-            (previous.1, current)
-        }
-        .filter { previous, current in
-            guard let previous = previous?.progress, let current = current?.progress else { return true }
-            return abs(previous - current) >= threshold
-        }
-        .map { $0.1 }
-        .eraseToAnyPublisher()
     }
 }

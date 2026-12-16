@@ -1,5 +1,4 @@
 import AVFoundation
-import SwiftUI
 import Combine
 import os
 
@@ -33,17 +32,6 @@ import os
             .handleEvents(receiveOutput: deactivateAudioSession)
             .map { _ in nil }
             .assign(to: &$nowPlayingInfo)
-
-        // If we continue to use `CustomAVPlayerItem` we could avoid the `nowPlayingInfo` published property:
-        player
-            .publisher(for: \.currentItem)
-            .compactMap { $0 as? CustomAVPlayerItem }
-            .map { $0.info }
-            .removeDuplicates()
-        
-        // TODO: Figure out why I was looking up current outputs:
-        // AVAudioSession.sharedInstance().currentRoute.outputs.first?.portType == .
-        
     }
 
     // Narrow read-only accessor so platform video views can bind AVPlayerLayer
