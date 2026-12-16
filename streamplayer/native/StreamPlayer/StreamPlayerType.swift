@@ -4,7 +4,7 @@ import AVFoundation
 
 public protocol StreamPlayerType {
     var state: AnyPublisher<StreamPlayerState, Never> { get }
-    var playProgress: AnyPublisher<Progress, Never> { get }
+    var playProgress: AnyPublisher<PlaybackProgress, Never> { get }
     var isPlaying: AnyPublisher<Bool, Never> { get }
     var didPlayToEndTime: AnyPublisher<NowPlayingInfo?, Never> { get }
 
@@ -19,9 +19,9 @@ public protocol StreamPlayerType {
     func seek(position: TimeInterval)
 }
 
-public struct Progress {
-    public let id: Int
-    // TODO: Rename elapsed time to indicate it's the time in seconds rather than floating point
-    public let progress: TimeInterval
+public struct PlaybackProgress {
+    /// Seconds played.
+    public let elapsed: TimeInterval
+    /// Seconds; 0 when unknown (e.g. a live stream).
     public let duration: TimeInterval
 }

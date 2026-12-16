@@ -59,7 +59,7 @@ public class NowPlayingInfoCenter {
             .store(in: &cancellables)
     }
     
-    func updateNowPlaying(info: NowPlayingInfo?, state: StreamPlayerState, progress: Progress) {
+    func updateNowPlaying(info: NowPlayingInfo?, state: StreamPlayerState, progress: PlaybackProgress) {
         guard let info else {
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
             return
@@ -68,7 +68,7 @@ public class NowPlayingInfoCenter {
         var nowPlayingInfo = [String: Any]()
         let duration = (progress.duration.isNaN || progress.duration <= 0) == false ? progress.duration : info.duration
         nowPlayingInfo[MPNowPlayingInfoPropertyIsLiveStream] = duration == nil
-        nowPlayingInfo[MPNowPlayingInfoPropertyElapsedPlaybackTime] = progress.progress
+        nowPlayingInfo[MPNowPlayingInfoPropertyElapsedPlaybackTime] = progress.elapsed
         nowPlayingInfo[MPNowPlayingInfoPropertyMediaType] = NSNumber(value: MPNowPlayingInfoMediaType.audio.rawValue)
 
         nowPlayingInfo[MPMediaItemPropertyPlaybackDuration] = duration

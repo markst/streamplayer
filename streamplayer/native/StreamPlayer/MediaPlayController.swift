@@ -90,7 +90,7 @@ import os
             .eraseToAnyPublisher()
     }()
 
-    public lazy var playProgress: AnyPublisher<Progress, Never> = {
+    public lazy var playProgress: AnyPublisher<PlaybackProgress, Never> = {
         player
             .publisher(for: \.currentItem)
             .compactMap { $0 }
@@ -106,9 +106,8 @@ import os
                             .map { $0.isValidCMTime ? $0 : .zero }
                     )
                     .map {
-                        Progress(
-                            id: item.hash,
-                            progress: player.currentTime().finiteSeconds,
+                        PlaybackProgress(
+                            elapsed: player.currentTime().finiteSeconds,
                             duration: $0.1.seconds
                         )
                     }
@@ -209,7 +208,7 @@ import os
 
     @objc public func subscribeProgress(callback: @escaping (_ progress: TimeInterval, _ duration: TimeInterval) -> Void) {
         playProgress
-            .map { ($0.progress, $0.duration) }
+            .map { ($0.elapsed, $0.duration) }
             .sink(receiveValue: callback)
             .store(in: &cancellables)
     }
