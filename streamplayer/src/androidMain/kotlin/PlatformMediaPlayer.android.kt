@@ -107,14 +107,9 @@ actual class PlatformMediaPlayer actual constructor() {
 
     actual fun playItem(mediaPlayerItem: MediaPlayerItem) {
         _metadata.value = StreamMetadata(null, null)
-        val metadata = MediaMetadata.Builder()
-            .setTitle(mediaPlayerItem.title)
-            .setArtist(mediaPlayerItem.artist)
-            .setArtworkUri(mediaPlayerItem.artworkUrl?.let { Uri.parse(it) })
-            .build()
         val mediaItem = MediaItem.Builder()
             .setUri(mediaPlayerItem.url)
-            .setMediaMetadata(metadata)
+            .setMediaMetadata(mediaPlayerItem.toMediaMetadata())
             .build()
         exoPlayer.setMediaItem(mediaItem)
         exoPlayer.prepare()
@@ -181,6 +176,12 @@ actual class PlatformMediaPlayer actual constructor() {
         coroutineScope.cancel()
     }
 }
+
+private fun MediaPlayerItem.toMediaMetadata(): MediaMetadata = MediaMetadata.Builder()
+    .setTitle(title)
+    .setArtist(artist)
+    .setArtworkUri(artworkUrl?.let { Uri.parse(it) })
+    .build()
 
 /** Maps ID3 `TIT2`/`TPE1` frames to [StreamMetadata]; null when neither is present. */
 internal fun Metadata.toStreamMetadata(): StreamMetadata? {
