@@ -31,7 +31,7 @@ class MediaPlayerService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         val player = PlatformMediaPlayer.instance
-            ?: error("MediaPlayerService: PlatformMediaPlayer not initialized. Call PlatformMediaPlayer.initialize(context) before starting the service.")
+            ?: error("MediaPlayerService: no PlatformMediaPlayer exists. Call PlatformMediaPlayer.initialize(context) and create a PlatformMediaPlayer before starting playback.")
         mediaSession = MediaSession.Builder(this, player).build().also { addSession(it) }
     }
 
