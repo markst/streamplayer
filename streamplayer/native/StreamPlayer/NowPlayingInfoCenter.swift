@@ -63,7 +63,6 @@ public class NowPlayingInfoCenter {
     }
     
     func updateNowPlaying(info: NowPlayingInfo?, state: StreamPlayerState, progress: Progress) {
-        debugPrint(#function, info as Any, state, progress)
         guard let info else {
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
             return

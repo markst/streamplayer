@@ -1,6 +1,7 @@
 import AVFoundation
 import SwiftUI
 import Combine
+import os
 
 @objc public class MediaPlayController: NSObject, StreamPlayerType {
     internal var player: AVQueuePlayer
@@ -58,7 +59,7 @@ import Combine
             try audioSession.setCategory(.playback, mode: .default, policy: .longFormAudio)
             try audioSession.setActive(true)
         } catch {
-            print("Error in setting up audio session: \(error)")
+            Logger.player.error("Audio session activation failed: \(error.localizedDescription)")
         }
     }
 
@@ -66,7 +67,7 @@ import Combine
         do {
             try audioSession.setActive(false)
         } catch {
-            print("Error in deactivating audio session: \(error)")
+            Logger.player.error("Audio session deactivation failed: \(error.localizedDescription)")
         }
     }
 
@@ -184,7 +185,7 @@ import Combine
     }
 
     @objc public func play(url: URL, at position: NSNumber? = nil, info: NowPlayingInfo? = nil) {
-        debugPrint(#function, url, position as Any)
+        Logger.player.debug("play \(url.absoluteString) at \(position?.doubleValue ?? 0)")
         activateAudioSession()
 
         let playerItem = CustomAVPlayerItem(url: url, info: info)
@@ -203,23 +204,23 @@ import Combine
     }
 
     @objc public func play() {
-        debugPrint(#function)
+        Logger.player.debug("play")
         player.play()
     }
 
     @objc public func pause() {
-        debugPrint(#function)
+        Logger.player.debug("pause")
         player.pause()
     }
 
     @objc public func stop() {
-        debugPrint(#function)
+        Logger.player.debug("stop")
         player.pause()
         player.replaceCurrentItem(with: nil)
     }
 
     @objc public func togglePlaying() {
-        debugPrint(#function)
+        Logger.player.debug("togglePlaying")
         if player.rate != 0 {
             pause()
         } else {
@@ -228,14 +229,14 @@ import Combine
     }
 
     @objc public func skip(_ delta: Double) {
-        debugPrint(#function)
+        Logger.player.debug("skip")
         let currentTime = player.currentTime()
         let newTime = CMTimeGetSeconds(currentTime) + delta
         seek(position: newTime)
     }
 
     @objc public func seek(position: TimeInterval) {
-        debugPrint(#function)
+        Logger.player.debug("seek")
         player.seek(to: CMTime(seconds: position, preferredTimescale: CMTimeScale(NSEC_PER_SEC)))
     }
 
