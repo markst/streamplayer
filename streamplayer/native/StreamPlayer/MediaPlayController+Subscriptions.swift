@@ -29,6 +29,13 @@ extension MediaPlayController {
         keep(state.sink(receiveValue: callback))
     }
 
+    @discardableResult
+    @objc public func subscribeMetadata(callback: @escaping (_ title: String?, _ artist: String?) -> Void) -> PlayerSubscription {
+        keep(timedMetadata
+            .map { ($0.title, $0.artist) }
+            .sink(receiveValue: callback))
+    }
+
     @objc public func cancelSubscriptions() {
         cancellables.removeAll()
     }
