@@ -2,107 +2,108 @@ import Foundation
 #if os(iOS)
 import UIKit
 #endif
+import Combine
 import MediaPlayer
 
 class RemoteCommandCenter {
-    
-    private var streamPlayer: StreamPlayerType
+
+    static let skipInterval: NSNumber = 30
+
+    private weak var streamPlayer: StreamPlayerType?
+    private let commandCenter: MPRemoteCommandCenter
     @Published
     private var state: StreamPlayerState = .stopped
-    
+    /// Registered command targets; closure targets are removed by the token `addTarget` returned.
+    private var targets: [(command: MPRemoteCommand, token: Any)] = []
+
     // MARK: - Init
-    
-    init(streamPlayer: StreamPlayerType) {
+
+    init(
+        streamPlayer: StreamPlayerType,
+        commandCenter: MPRemoteCommandCenter = .shared()
+    ) {
         self.streamPlayer = streamPlayer
-        self.streamPlayer.state.assign(to: &$state)
+        self.commandCenter = commandCenter
+        streamPlayer.state.assign(to: &$state)
 
         setupRemoteCommandCenter()
     }
-    
+
     deinit {
-        let remoteCommandCenter = MPRemoteCommandCenter.shared()
-        remoteCommandCenter.togglePlayPauseCommand.removeTarget(self)
-        remoteCommandCenter.playCommand.removeTarget(self)
-        remoteCommandCenter.pauseCommand.removeTarget(self)
-        remoteCommandCenter.stopCommand.removeTarget(self)
-        remoteCommandCenter.skipForwardCommand.removeTarget(self)
-        remoteCommandCenter.skipBackwardCommand.removeTarget(self)
-        remoteCommandCenter.changePlaybackPositionCommand.removeTarget(self)
-        
+        targets.forEach { $0.command.removeTarget($0.token) }
+
 #if os(iOS)
         UIApplication.shared.endReceivingRemoteControlEvents()
 #endif
     }
-    
+
+    private func register(
+        _ command: MPRemoteCommand,
+        _ handler: @escaping (MPRemoteCommandEvent) -> MPRemoteCommandHandlerStatus
+    ) {
+        targets.append((command, command.addTarget(handler: handler)))
+    }
+
     func setupRemoteCommandCenter() {
 #if os(iOS)
         UIApplication.shared.beginReceivingRemoteControlEvents() /// Required for `MPNowPlayingInfoCenter`
 #endif
 
-        let remoteCommandCenter = MPRemoteCommandCenter.shared()
-        remoteCommandCenter.togglePlayPauseCommand.isEnabled = true
-        remoteCommandCenter.togglePlayPauseCommand.addTarget { [streamPlayer] _ -> MPRemoteCommandHandlerStatus in
-            streamPlayer.togglePlaying()
+        commandCenter.togglePlayPauseCommand.isEnabled = true
+        register(commandCenter.togglePlayPauseCommand) { [weak self] _ in
+            guard let player = self?.streamPlayer else { return .noActionableNowPlayingItem }
+            player.togglePlaying()
             return .success
         }
-        remoteCommandCenter.playCommand.isEnabled = true
-        remoteCommandCenter.playCommand.addTarget { [streamPlayer] event -> MPRemoteCommandHandlerStatus in
-            if self.state != .playing {
-                streamPlayer.play()
-                return .success
-            } else {
-                return .noActionableNowPlayingItem
-            }
-        }
-        remoteCommandCenter.pauseCommand.isEnabled = true
-        remoteCommandCenter.pauseCommand.addTarget { [streamPlayer] event -> MPRemoteCommandHandlerStatus in
-            if self.state == .playing {
-                streamPlayer.pause()
-                return .success
-            } else {
-                return .noActionableNowPlayingItem
-            }
-        }
-        remoteCommandCenter.stopCommand.isEnabled = true
-        remoteCommandCenter.stopCommand.addTarget { [streamPlayer] _ -> MPRemoteCommandHandlerStatus in
-            streamPlayer.stop()
+        commandCenter.playCommand.isEnabled = true
+        register(commandCenter.playCommand) { [weak self] _ in
+            guard let self, let player = streamPlayer, state != .playing else { return .noActionableNowPlayingItem }
+            player.play()
             return .success
         }
-        
-        remoteCommandCenter.skipForwardCommand.isEnabled = true
-        remoteCommandCenter.skipForwardCommand.preferredIntervals = [30]
-        remoteCommandCenter.skipForwardCommand.addTarget { [streamPlayer] (event) -> MPRemoteCommandHandlerStatus in
-            if let interval = (event as? MPSkipIntervalCommandEvent)?.interval {
-                streamPlayer.skip(interval)
-                return .success
-            }
-            return .commandFailed
+        commandCenter.pauseCommand.isEnabled = true
+        register(commandCenter.pauseCommand) { [weak self] _ in
+            guard let self, let player = streamPlayer, state == .playing else { return .noActionableNowPlayingItem }
+            player.pause()
+            return .success
         }
-        
-        remoteCommandCenter.skipBackwardCommand.isEnabled = true
-        remoteCommandCenter.skipBackwardCommand.preferredIntervals = [30]
-        remoteCommandCenter.skipBackwardCommand.addTarget { [streamPlayer] (event) -> MPRemoteCommandHandlerStatus in
-            if let interval = (event as? MPSkipIntervalCommandEvent)?.interval {
-                streamPlayer.skip(-interval)
-                return .success
-            }
-            return .commandFailed
+        commandCenter.stopCommand.isEnabled = true
+        register(commandCenter.stopCommand) { [weak self] _ in
+            guard let player = self?.streamPlayer else { return .noActionableNowPlayingItem }
+            player.stop()
+            return .success
         }
-        
-        remoteCommandCenter.changePlaybackPositionCommand.isEnabled = true
-        remoteCommandCenter.changePlaybackPositionCommand.addTarget { [streamPlayer] (event) -> MPRemoteCommandHandlerStatus in
-            if let positionTime = (event as? MPChangePlaybackPositionCommandEvent)?.positionTime {
-                streamPlayer.seek(position: positionTime)
-                return .success
-            }
-            return .commandFailed
+
+        commandCenter.skipForwardCommand.isEnabled = true
+        commandCenter.skipForwardCommand.preferredIntervals = [Self.skipInterval]
+        register(commandCenter.skipForwardCommand) { [weak self] event in
+            guard let player = self?.streamPlayer else { return .noActionableNowPlayingItem }
+            guard let interval = (event as? MPSkipIntervalCommandEvent)?.interval else { return .commandFailed }
+            player.skip(interval)
+            return .success
+        }
+
+        commandCenter.skipBackwardCommand.isEnabled = true
+        commandCenter.skipBackwardCommand.preferredIntervals = [Self.skipInterval]
+        register(commandCenter.skipBackwardCommand) { [weak self] event in
+            guard let player = self?.streamPlayer else { return .noActionableNowPlayingItem }
+            guard let interval = (event as? MPSkipIntervalCommandEvent)?.interval else { return .commandFailed }
+            player.skip(-interval)
+            return .success
+        }
+
+        commandCenter.changePlaybackPositionCommand.isEnabled = true
+        register(commandCenter.changePlaybackPositionCommand) { [weak self] event in
+            guard let player = self?.streamPlayer else { return .noActionableNowPlayingItem }
+            guard let positionTime = (event as? MPChangePlaybackPositionCommandEvent)?.positionTime else { return .commandFailed }
+            player.seek(position: positionTime)
+            return .success
         }
     }
-    
+
     /// Toggle the skip buttons visibility, such as when live stream.
     func skip(enabled: Bool) {
-        let remoteCommandCenter = MPRemoteCommandCenter.shared()
-        remoteCommandCenter.skipForwardCommand.isEnabled = enabled
-        remoteCommandCenter.skipBackwardCommand.isEnabled = enabled
+        commandCenter.skipForwardCommand.isEnabled = enabled
+        commandCenter.skipBackwardCommand.isEnabled = enabled
     }
 }

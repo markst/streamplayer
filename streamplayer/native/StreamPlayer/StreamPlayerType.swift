@@ -2,7 +2,7 @@ import Combine
 import Foundation
 import AVFoundation
 
-public protocol StreamPlayerType {
+public protocol StreamPlayerType: AnyObject {
     var state: AnyPublisher<StreamPlayerState, Never> { get }
     var playProgress: AnyPublisher<PlaybackProgress, Never> { get }
     var isPlaying: AnyPublisher<Bool, Never> { get }
