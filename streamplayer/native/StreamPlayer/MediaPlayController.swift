@@ -25,10 +25,20 @@ import os
     @objc public var onPreviousTrack: (() -> Void)? {
         didSet { updateTrackCommands() }
     }
-    
+
     private let notificationCenter: NotificationCenter
     let audioSession: AudioSessionController
 
+    /// Queue playback; the public API is in MediaPlayController+Queue.swift.
+    internal lazy var queueController = QueueController(
+        player: player,
+        progress: playProgress,
+        errors: errorPublisher,
+        notificationCenter: notificationCenter,
+        makeItem: { [unowned self] url, info in
+            CustomAVPlayerItem(url: url, info: info, userAgent: self.userAgent, preferredForwardBufferDuration: self.forwardBufferSeconds)
+        }
+    )
     /// Internal wiring. Kept apart from `cancellables`, which `cancelSubscriptions()` empties.
     internal var bindings = Set<AnyCancellable>()
 
@@ -71,17 +81,15 @@ import os
                 }
             }
             .store(in: &bindings)
+        bindQueue()
 
-        // Replace `nowPlayingInfo` on completion
+        // Replace `nowPlayingInfo` on completion; a queue's own advance keeps it
         didPlayToEndTime
-            .map { _ in () }
+            .receive(on: DispatchQueue.main)
+            .filter { [weak self] _ in self?.queueController.isActive == false }
             .handleEvents(receiveOutput: { [weak self] _ in self?.audioSession.deactivate() })
             .map { _ in nil }
             .assign(to: &$nowPlayingInfo)
-    }
-
-    func updateTrackCommands() {
-        remoteCommandCenter?.setTrackHandlers(next: onNextTrack, previous: onPreviousTrack)
     }
 
     // Narrow read-only accessor so platform video views can bind AVPlayerLayer
@@ -192,6 +200,7 @@ import os
 
     @objc public func play(url: URL, at position: NSNumber? = nil, info: NowPlayingInfo? = nil) {
         Logger.player.debug("play \(url.absoluteString) at \(position?.doubleValue ?? 0)")
+        queueController.clear()
         audioSession.activate()
 
         let playerItem = CustomAVPlayerItem(
@@ -222,6 +231,7 @@ import os
 
     @objc public func stop() {
         Logger.player.debug("stop")
+        queueController.clear()
         player.pause()
         player.replaceCurrentItem(with: nil)
         nowPlayingInfo = nil
