@@ -10,12 +10,33 @@ import os
     @Published
     internal var nowPlayingInfo: NowPlayingInfo?
     
+    private let notificationCenter: NotificationCenter
+    let audioSession: AudioSessionController
+
+    /// Internal wiring. Kept apart from `cancellables`, which `cancelSubscriptions()` empties.
+    internal var bindings = Set<AnyCancellable>()
+
     // MARK: - Init
 
     public override init() {
         self.player = AVQueuePlayer()
+        self.notificationCenter = .default
+        self.audioSession = AudioSessionController(notificationCenter: .default)
 
         super.init()
+        configure()
+    }
+
+    public init(notificationCenter: NotificationCenter) {
+        self.player = AVQueuePlayer()
+        self.notificationCenter = notificationCenter
+        self.audioSession = AudioSessionController(notificationCenter: notificationCenter)
+
+        super.init()
+        configure()
+    }
+
+    private func configure() {
         self.remoteCommandCenter = .init(
             streamPlayer: self
         )
@@ -24,12 +45,19 @@ import os
             publisher: $nowPlayingInfo.eraseToAnyPublisher()
         )
 
-        setupNotifications()
+        audioSession.commands
+            .sink { [weak self] command in
+                switch command {
+                case .play: self?.play()
+                case .pause: self?.pause()
+                }
+            }
+            .store(in: &bindings)
 
         // Replace `nowPlayingInfo` on completion
         didPlayToEndTime
             .map { _ in () }
-            .handleEvents(receiveOutput: deactivateAudioSession)
+            .handleEvents(receiveOutput: { [weak self] _ in self?.audioSession.deactivate() })
             .map { _ in nil }
             .assign(to: &$nowPlayingInfo)
     }
@@ -37,33 +65,6 @@ import os
     // Narrow read-only accessor so platform video views can bind AVPlayerLayer
     // without exposing the mutable AVQueuePlayer internals.
     @objc public var avPlayer: AVPlayer { player }
-
-#if os(iOS)
-    private var audioSession: AVAudioSession {
-        AVAudioSession.sharedInstance()
-    }
-
-    func activateAudioSession() {
-        do {
-            try audioSession.setCategory(.playback, mode: .default, policy: .longFormAudio)
-            try audioSession.setActive(true)
-        } catch {
-            Logger.player.error("Audio session activation failed: \(error.localizedDescription)")
-        }
-    }
-
-    func deactivateAudioSession() {
-        do {
-            try audioSession.setActive(false)
-        } catch {
-            Logger.player.error("Audio session deactivation failed: \(error.localizedDescription)")
-        }
-    }
-#else
-    // macOS has no AVAudioSession; the system arbitrates audio output.
-    func activateAudioSession() {}
-    func deactivateAudioSession() {}
-#endif
 
     // MARK: - StreamPlayerType
 
@@ -125,10 +126,11 @@ import os
     }()
 
     lazy public var didPlayToEndTime: AnyPublisher<NowPlayingInfo?, Never> = {
-        player
+        let notificationCenter = notificationCenter
+        return player
             .publisher(for: \.currentItem)
             .compactMap {
-                NotificationCenter.default.publisher(
+                notificationCenter.publisher(
                     for: AVPlayerItem.didPlayToEndTimeNotification,
                     object: $0
                 )
@@ -144,7 +146,7 @@ import os
 
     @objc public func play(url: URL, at position: NSNumber? = nil, info: NowPlayingInfo? = nil) {
         Logger.player.debug("play \(url.absoluteString) at \(position?.doubleValue ?? 0)")
-        activateAudioSession()
+        audioSession.activate()
 
         let playerItem = CustomAVPlayerItem(url: url, info: info)
         player.replaceCurrentItem(with: playerItem)
@@ -222,66 +224,3 @@ import os
         cancellables.removeAll()
     }
 }
-
-// MARK: - Notifications
-
-#if os(iOS)
-extension MediaPlayController {
-    func setupNotifications() {
-        let notificationCenter = NotificationCenter.default
-        notificationCenter.addObserver(self,
-                                       selector: #selector(handleInterruption),
-                                       name: AVAudioSession.interruptionNotification,
-                                       object: nil)
-        notificationCenter.addObserver(self,
-                                       selector: #selector(handleRouteChange),
-                                       name: AVAudioSession.routeChangeNotification,
-                                       object: nil)
-    }
-
-    @objc private func handleInterruption(notification: Notification) {
-        guard let userInfo = notification.userInfo,
-              let typeValue = userInfo[AVAudioSessionInterruptionTypeKey] as? UInt,
-              let type = AVAudioSession.InterruptionType(rawValue: typeValue) else { return }
-
-        if type == .began {
-            pause()
-        } else if type == .ended {
-            guard let optionsValue = userInfo[AVAudioSessionInterruptionOptionKey] as? UInt else { return }
-            let options = AVAudioSession.InterruptionOptions(rawValue: optionsValue)
-            if options.contains(.shouldResume) {
-                play()
-            }
-        }
-    }
-
-    @objc private func handleRouteChange(notification: Notification) {
-        guard let userInfo = notification.userInfo,
-              let reasonValue = userInfo[AVAudioSessionRouteChangeReasonKey] as? UInt,
-              let reason = AVAudioSession.RouteChangeReason(rawValue: reasonValue) else { return }
-
-        switch reason {
-        case .newDeviceAvailable:
-            let session = AVAudioSession.sharedInstance()
-            for output in session.currentRoute.outputs where output.portType == .headphones {
-                play()
-                break
-            }
-        case .oldDeviceUnavailable:
-            if let previousRoute = userInfo[AVAudioSessionRouteChangePreviousRouteKey] as? AVAudioSessionRouteDescription {
-                for output in previousRoute.outputs where output.portType == .headphones {
-                    pause()
-                    break
-                }
-            }
-        default:
-            break
-        }
-    }
-}
-#else
-
-extension MediaPlayController {
-    func setupNotifications() {}
-}
-#endif
