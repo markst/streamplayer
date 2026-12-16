@@ -18,6 +18,10 @@ kotlin {
         compileSdk = 36
         minSdk = 24
 
+        withHostTest {
+            isReturnDefaultValues = true
+        }
+
         compilerOptions {
             jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
         }
@@ -49,12 +53,16 @@ kotlin {
             implementation(libs.androidx.media3.common)
             implementation(libs.androidx.media3.exoplayer)
             implementation(libs.androidx.media3.exoplayer.hls)
+            implementation(libs.androidx.media3.extractor)
             implementation(libs.androidx.media3.session)
         }
         commonMain.dependencies {
             implementation(libs.kotlinx.coroutines.core)
         }
         commonTest.dependencies {
+            implementation(libs.kotlin.test)
+        }
+        getByName("androidHostTest").dependencies {
             implementation(libs.kotlin.test)
         }
     }
