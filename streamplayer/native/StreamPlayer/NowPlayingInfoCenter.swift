@@ -3,12 +3,12 @@ import MediaPlayer
 import Combine
 import UIKit.UIImage
 
-public class NowPlayingInfo: NSObject {
-    var title: String
-    var artist: String?
-    var artwork: UIImage?
-    var duration: Double?
-    
+public final class NowPlayingInfo: NSObject {
+    let title: String
+    let artist: String?
+    let artwork: UIImage?
+    let duration: Double?
+
     public init(title: String, artist: String? = nil, artwork: UIImage? = nil, duration: Double? = nil) {
         self.title = title
         self.artist = artist
