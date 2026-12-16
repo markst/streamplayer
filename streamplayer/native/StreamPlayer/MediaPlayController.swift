@@ -38,6 +38,7 @@ import os
     // without exposing the mutable AVQueuePlayer internals.
     @objc public var avPlayer: AVPlayer { player }
 
+#if os(iOS)
     private var audioSession: AVAudioSession {
         AVAudioSession.sharedInstance()
     }
@@ -58,6 +59,11 @@ import os
             Logger.player.error("Audio session deactivation failed: \(error.localizedDescription)")
         }
     }
+#else
+    // macOS has no AVAudioSession; the system arbitrates audio output.
+    func activateAudioSession() {}
+    func deactivateAudioSession() {}
+#endif
 
     // MARK: - StreamPlayerType
 
@@ -219,6 +225,7 @@ import os
 
 // MARK: - Notifications
 
+#if os(iOS)
 extension MediaPlayController {
     func setupNotifications() {
         let notificationCenter = NotificationCenter.default
@@ -272,3 +279,9 @@ extension MediaPlayController {
         }
     }
 }
+#else
+
+extension MediaPlayController {
+    func setupNotifications() {}
+}
+#endif
