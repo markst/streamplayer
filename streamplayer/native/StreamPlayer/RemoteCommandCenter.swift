@@ -11,6 +11,8 @@ class RemoteCommandCenter {
 
     private weak var streamPlayer: StreamPlayerType?
     private let commandCenter: MPRemoteCommandCenter
+    private var nextTrack: (() -> Void)?
+    private var previousTrack: (() -> Void)?
     @Published
     private var state: StreamPlayerState = .stopped
     private var cancellables: Set<AnyCancellable> = []
@@ -81,6 +83,16 @@ class RemoteCommandCenter {
             player.pause()
             return .success
         }
+        register(commandCenter.nextTrackCommand) { [weak self] _ in
+            guard let handler = self?.nextTrack else { return .noActionableNowPlayingItem }
+            handler()
+            return .success
+        }
+        register(commandCenter.previousTrackCommand) { [weak self] _ in
+            guard let handler = self?.previousTrack else { return .noActionableNowPlayingItem }
+            handler()
+            return .success
+        }
         commandCenter.stopCommand.isEnabled = true
         register(commandCenter.stopCommand) { [weak self] _ in
             guard let player = self?.streamPlayer else { return .noActionableNowPlayingItem }
@@ -113,6 +125,14 @@ class RemoteCommandCenter {
             player.seek(position: positionTime)
             return .success
         }
+    }
+
+    /// Applies the effective next/previous handlers; a command is enabled only while it has one.
+    func setTrackHandlers(next: (() -> Void)?, previous: (() -> Void)?) {
+        nextTrack = next
+        previousTrack = previous
+        commandCenter.nextTrackCommand.isEnabled = next != nil
+        commandCenter.previousTrackCommand.isEnabled = previous != nil
     }
 
     /// Toggle the skip and seek commands, such as when a live stream has no duration to seek in.

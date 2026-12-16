@@ -9,6 +9,15 @@ import os
     internal var nowPlayingInfoCenter: NowPlayingInfoCenter?
     @Published
     internal var nowPlayingInfo: NowPlayingInfo?
+
+    /// Lock-screen / headphone next- and previous-track buttons. Set these to let the app switch
+    /// between streams; the buttons are hidden while they are nil.
+    @objc public var onNextTrack: (() -> Void)? {
+        didSet { updateTrackCommands() }
+    }
+    @objc public var onPreviousTrack: (() -> Void)? {
+        didSet { updateTrackCommands() }
+    }
     
     private let notificationCenter: NotificationCenter
     let audioSession: AudioSessionController
@@ -62,6 +71,10 @@ import os
             .handleEvents(receiveOutput: { [weak self] _ in self?.audioSession.deactivate() })
             .map { _ in nil }
             .assign(to: &$nowPlayingInfo)
+    }
+
+    func updateTrackCommands() {
+        remoteCommandCenter?.setTrackHandlers(next: onNextTrack, previous: onPreviousTrack)
     }
 
     // Narrow read-only accessor so platform video views can bind AVPlayerLayer
