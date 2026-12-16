@@ -144,14 +144,6 @@ import os
 
     // MARK: - Playback Controls
 
-    @objc public func play(url: URL) {
-        self.play(url: url, at: nil)
-    }
-
-    @objc public func play(url: URL, at position: NSNumber?) {
-        self.play(url: url, at: nil, info: nil)
-    }
-
     @objc public func play(url: URL, at position: NSNumber? = nil, info: NowPlayingInfo? = nil) {
         Logger.player.debug("play \(url.absoluteString) at \(position?.doubleValue ?? 0)")
         activateAudioSession()

@@ -10,7 +10,7 @@ import kotlinx.cinterop.ExperimentalForeignApi
 @OptIn(ExperimentalForeignApi::class)
 actual class PlatformMediaPlayer actual constructor() : MediaPlayController() {
     actual fun playItem(mediaPlayerItem: MediaPlayerItem) {
-        playWithUrl(mediaPlayerItem.url.toNSURL(), at = null)
+        playWithUrl(mediaPlayerItem.url.toNSURL(), at = null, info = null)
     }
 
     actual fun subscribeState(callback: (PlaybackState) -> Unit) {

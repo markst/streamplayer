@@ -8,9 +8,6 @@ public protocol StreamPlayerType {
     var isPlaying: AnyPublisher<Bool, Never> { get }
     var didPlayToEndTime: AnyPublisher<NowPlayingInfo?, Never> { get }
 
-    // Rename load media?
-    func play(url: URL)
-    func play(url: URL, at position: NSNumber?)
     func play(url: URL, at position: NSNumber?, info: NowPlayingInfo?)
 
     func play()
