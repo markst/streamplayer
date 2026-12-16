@@ -8,6 +8,7 @@ import swiftPMImport.dev.markturnip.streamplayer.StreamPlayerStateStopped
 import kotlinx.cinterop.ExperimentalForeignApi
 import swiftPMImport.dev.markturnip.streamplayer.PlayerSubscription
 import swiftPMImport.dev.markturnip.streamplayer.cancelSubscriptions
+import swiftPMImport.dev.markturnip.streamplayer.subscribeErrorWithCallback
 import swiftPMImport.dev.markturnip.streamplayer.subscribeMetadataWithCallback
 import swiftPMImport.dev.markturnip.streamplayer.subscribeProgressWithCallback
 import swiftPMImport.dev.markturnip.streamplayer.subscribeStateWithCallback
@@ -52,6 +53,11 @@ actual class PlatformMediaPlayer actual constructor() : MediaPlayController() {
     actual fun subscribeMetadata(callback: (StreamMetadata) -> Unit): Subscription =
         subscribeMetadataWithCallback { title, artist ->
             callback(StreamMetadata(title, artist))
+        }.toSubscription()
+
+    actual fun subscribeError(callback: (PlaybackError) -> Unit): Subscription =
+        subscribeErrorWithCallback { code, message ->
+            callback(PlaybackError(code.toInt(), message ?: ""))
         }.toSubscription()
 
     actual fun release() {

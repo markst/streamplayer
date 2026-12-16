@@ -7,6 +7,8 @@ import android.os.Handler
 import android.os.Looper
 
 import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 
 import androidx.media3.common.C
@@ -60,6 +62,7 @@ actual class PlatformMediaPlayer actual constructor() {
     private val _state = MutableStateFlow(PlaybackState.STOPPED)
     private val _progress = MutableStateFlow<Progress?>(null)
     private val _metadata = MutableStateFlow<StreamMetadata?>(null)
+    private val _errors = MutableSharedFlow<PlaybackError>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     // <editor-fold desc="Initialization">
     init {
@@ -97,6 +100,7 @@ actual class PlatformMediaPlayer actual constructor() {
 
             override fun onPlayerError(error: PlaybackException) {
                 _state.value = PlaybackState.ERROR
+                _errors.tryEmit(PlaybackError(error.errorCode, error.message ?: error.errorCodeName))
             }
 
             override fun onMetadata(metadata: Metadata) {
@@ -179,6 +183,12 @@ actual class PlatformMediaPlayer actual constructor() {
     actual fun subscribeMetadata(callback: (StreamMetadata) -> Unit): Subscription = subscribe {
         _metadata.filterNotNull().collect { metadata ->
             callback(metadata)
+        }
+    }
+
+    actual fun subscribeError(callback: (PlaybackError) -> Unit): Subscription = subscribe {
+        _errors.collect { error ->
+            callback(error)
         }
     }
 

@@ -15,6 +15,9 @@ data class StreamMetadata(val title: String?, val artist: String?) {
 /** Cancels one `subscribe…` callback. */
 fun interface Subscription { fun cancel() }
 
+/** A playback failure: the platform error code (Media3 `PlaybackException.errorCode`, iOS `NSError.code`) and message. */
+data class PlaybackError(val code: Int, val message: String)
+
 enum class PlaybackState {
     PLAYING, PAUSED, STOPPED, BUFFERING, ERROR
 }
@@ -52,6 +55,7 @@ expect final class PlatformMediaPlayer constructor() {
     fun subscribeState(callback: (PlaybackState) -> Unit): Subscription
     fun subscribeProgress(callback: (Progress) -> Unit): Subscription
     fun subscribeMetadata(callback: (StreamMetadata) -> Unit): Subscription
+    fun subscribeError(callback: (PlaybackError) -> Unit): Subscription
 
     /** Stops playback and releases the player; the instance must not be used afterwards. */
     fun release()
