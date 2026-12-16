@@ -112,3 +112,7 @@ For internet-radio streams, `PlatformMediaPlayer.playItem(item)` on iOS now uses
 - `updateNowPlaying(title:artist:artworkURL:)` — updates the lock screen without restarting playback; pass nil `title`/`artworkURL` to keep the current ones. From Kotlin use `updateMetadata(item)`.
 
 Current track: AVPlayer treats most Shoutcast/Icecast servers as seekable files and never surfaces their in-band ICY metadata, so it only reports HLS/ID3 metadata through `subscribeMetadata`. Apps that need ICY titles for those servers should read them themselves and publish them with `updateNowPlaying(title: nil, artist: …, artworkURL: nil)`.
+
+### Lifecycle
+
+Every `subscribe…` function returns a `Subscription`; call `cancel()` to stop that callback. Callbacks are delivered on the main thread. `subscribeError` reports playback failures as a platform error code (`PlaybackException.errorCode` on Android, `NSError.code` on iOS, e.g. -11828 "cannot open" for an unsupported stream format) and a message. Call `release()` when the player is no longer needed: it stops playback and frees the player.
