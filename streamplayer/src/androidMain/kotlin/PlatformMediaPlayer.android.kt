@@ -145,6 +145,19 @@ actual class PlatformMediaPlayer actual constructor() {
         exoPlayer.seekTo((position * 1000).toLong())
     }
 
+    actual fun updateMetadata(mediaPlayerItem: MediaPlayerItem) {
+        // ExoPlayer must be called on its application thread (the main looper).
+        handler.post {
+            val current = exoPlayer.currentMediaItem ?: return@post
+            // Same URI, new metadata: media3 applies this in place without re-preparing, and the
+            // media session republishes it to the notification.
+            exoPlayer.replaceMediaItem(
+                exoPlayer.currentMediaItemIndex,
+                current.buildUpon().setMediaMetadata(mediaPlayerItem.toMediaMetadata()).build()
+            )
+        }
+    }
+
     actual fun subscribeState(callback: (PlaybackState) -> Unit) {
         coroutineScope.launch {
             _state.collect { playbackState ->
