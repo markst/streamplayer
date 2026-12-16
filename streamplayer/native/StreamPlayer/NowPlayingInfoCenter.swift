@@ -1,15 +1,21 @@
 import AVFoundation
 import MediaPlayer
 import Combine
-import UIKit.UIImage
+#if canImport(UIKit)
+import UIKit
+public typealias PlatformImage = UIImage
+#else
+import AppKit
+public typealias PlatformImage = NSImage
+#endif
 
 public final class NowPlayingInfo: NSObject {
     let title: String
     let artist: String?
-    let artwork: UIImage?
+    let artwork: PlatformImage?
     let duration: Double?
 
-    public init(title: String, artist: String? = nil, artwork: UIImage? = nil, duration: Double? = nil) {
+    public init(title: String, artist: String? = nil, artwork: PlatformImage? = nil, duration: Double? = nil) {
         self.title = title
         self.artist = artist
         self.artwork = artwork
