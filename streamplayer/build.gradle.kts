@@ -10,10 +10,7 @@ plugins {
 
 kotlin {
     compilerOptions {
-        freeCompilerArgs.addAll(
-            "-Xskip-metadata-version-check",
-            "-Xexpect-actual-classes"
-        )
+        freeCompilerArgs.add("-Xexpect-actual-classes")
     }
 
     android {
