@@ -68,13 +68,6 @@ import os
             .eraseToAnyPublisher()
     }()
 
-    public lazy var rate: AnyPublisher<Float?, Never> = {
-        player.publisher(for: \.rate)
-            .map { Optional($0) }
-            .share()
-            .eraseToAnyPublisher()
-    }()
-
     public lazy var state: AnyPublisher<StreamPlayerState, Never> = {
         let itemStatus = player.publisher(for: \.currentItem)
             .map { item -> AnyPublisher<AVPlayerItem.Status?, Never> in
