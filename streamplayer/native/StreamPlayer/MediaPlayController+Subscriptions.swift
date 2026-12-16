@@ -36,6 +36,18 @@ extension MediaPlayController {
             .sink(receiveValue: callback))
     }
 
+    /// Playback failures: the `NSError` code (e.g. -11828 "cannot open", usually an unsupported
+    /// stream format) and its localized description.
+    @discardableResult
+    @objc public func subscribeError(callback: @escaping (_ code: Int, _ message: String) -> Void) -> PlayerSubscription {
+        keep(errorPublisher
+            .map { error -> (Int, String) in
+                let nsError = error as NSError
+                return (nsError.code, nsError.localizedDescription)
+            }
+            .sink { callback($0.0, $0.1) })
+    }
+
     @objc public func cancelSubscriptions() {
         cancellables.removeAll()
     }
