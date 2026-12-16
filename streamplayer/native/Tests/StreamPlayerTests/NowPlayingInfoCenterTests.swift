@@ -109,4 +109,13 @@ final class NowPlayingInfoCenterTests: XCTestCase {
         XCTAssertNil(target.nowPlayingInfo)
         XCTAssertEqual(target.playbackState, .stopped)
     }
+
+    func testLiveItemsPublishNoDuration() {
+        player.progressSubject.send(PlaybackProgress(elapsed: 5, duration: 86_400))
+        info.send(NowPlayingInfo(title: "Radio", isLive: true))
+        settle()
+
+        XCTAssertEqual(target.nowPlayingInfo?[MPNowPlayingInfoPropertyIsLiveStream] as? Bool, true)
+        XCTAssertNil(target.nowPlayingInfo?[MPMediaItemPropertyPlaybackDuration])
+    }
 }

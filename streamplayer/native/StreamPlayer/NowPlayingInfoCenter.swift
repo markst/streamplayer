@@ -16,6 +16,10 @@ public final class NowPlayingInfo: NSObject {
     let artworkURL: URL?
     let duration: Double?
 
+    /// Live stream (internet radio). Takes precedence over the reported duration: servers that answer range
+    /// requests make AVPlayer report a large finite duration for a live stream.
+    @objc public let isLive: Bool
+
     /// Pass `artworkURL` and the player's `ArtworkResolving` fetches the image asynchronously: Now Playing
     /// shows the text immediately and the image once it arrives. An explicit `artwork` takes precedence.
     public init(
@@ -23,13 +27,15 @@ public final class NowPlayingInfo: NSObject {
         artist: String? = nil,
         artwork: PlatformImage? = nil,
         artworkURL: URL? = nil,
-        duration: Double? = nil
+        duration: Double? = nil,
+        isLive: Bool = false
     ) {
         self.title = title
         self.artist = artist
         self.artwork = artwork
         self.artworkURL = artworkURL
         self.duration = duration
+        self.isLive = isLive
     }
 }
 
@@ -101,7 +107,8 @@ final class NowPlayingInfoCenter {
         guard let info else { return nil }
 
         var dictionary = [String: Any]()
-        let duration = (progress.duration.isNaN || progress.duration <= 0) == false ? progress.duration : info.duration
+        let duration = info.isLive ? nil
+            : (progress.duration.isNaN || progress.duration <= 0) == false ? progress.duration : info.duration
         dictionary[MPNowPlayingInfoPropertyIsLiveStream] = duration == nil
         dictionary[MPNowPlayingInfoPropertyElapsedPlaybackTime] = progress.elapsed
         dictionary[MPNowPlayingInfoPropertyMediaType] = NSNumber(value: MPNowPlayingInfoMediaType.audio.rawValue)
