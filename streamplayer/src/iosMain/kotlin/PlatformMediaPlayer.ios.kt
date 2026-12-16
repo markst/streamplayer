@@ -6,6 +6,8 @@ import swiftPMImport.dev.markturnip.streamplayer.StreamPlayerStatePaused
 import swiftPMImport.dev.markturnip.streamplayer.StreamPlayerStatePlaying
 import swiftPMImport.dev.markturnip.streamplayer.StreamPlayerStateStopped
 import kotlinx.cinterop.ExperimentalForeignApi
+import swiftPMImport.dev.markturnip.streamplayer.PlayerSubscription
+import swiftPMImport.dev.markturnip.streamplayer.cancelSubscriptions
 import swiftPMImport.dev.markturnip.streamplayer.subscribeMetadataWithCallback
 import swiftPMImport.dev.markturnip.streamplayer.subscribeProgressWithCallback
 import swiftPMImport.dev.markturnip.streamplayer.subscribeStateWithCallback
@@ -30,7 +32,7 @@ actual class PlatformMediaPlayer actual constructor() : MediaPlayController() {
         )
     }
 
-    actual fun subscribeState(callback: (PlaybackState) -> Unit) {
+    actual fun subscribeState(callback: (PlaybackState) -> Unit): Subscription =
         subscribeStateWithCallback { state ->
             when (state) {
                 StreamPlayerStatePaused -> callback(PlaybackState.PAUSED)
@@ -38,22 +40,24 @@ actual class PlatformMediaPlayer actual constructor() : MediaPlayController() {
                 StreamPlayerStateStopped -> callback(PlaybackState.STOPPED)
                 StreamPlayerStateBuffering -> callback(PlaybackState.BUFFERING)
                 StreamPlayerStateFailed -> callback(PlaybackState.ERROR)
-                else -> {
-                    callback(PlaybackState.STOPPED)
-                }
+                else -> callback(PlaybackState.STOPPED)
             }
-        }
-    }
+        }.toSubscription()
 
-    actual fun subscribeProgress(callback: (Progress) -> Unit) {
+    actual fun subscribeProgress(callback: (Progress) -> Unit): Subscription =
         subscribeProgressWithCallback { elapsed, duration ->
             callback(Progress(elapsed, duration))
-        }
-    }
+        }.toSubscription()
 
-    actual fun subscribeMetadata(callback: (StreamMetadata) -> Unit) {
+    actual fun subscribeMetadata(callback: (StreamMetadata) -> Unit): Subscription =
         subscribeMetadataWithCallback { title, artist ->
             callback(StreamMetadata(title, artist))
-        }
+        }.toSubscription()
+
+    actual fun release() {
+        stop()
+        cancelSubscriptions()
     }
+
+    private fun PlayerSubscription.toSubscription() = Subscription { cancel() }
 }

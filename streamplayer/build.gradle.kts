@@ -55,6 +55,7 @@ kotlin {
             implementation(libs.androidx.media3.exoplayer.hls)
             implementation(libs.androidx.media3.extractor)
             implementation(libs.androidx.media3.session)
+            implementation(libs.kotlinx.coroutines.android)
         }
         commonMain.dependencies {
             implementation(libs.kotlinx.coroutines.core)

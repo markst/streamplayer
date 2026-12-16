@@ -41,7 +41,8 @@ actual class PlatformMediaPlayer actual constructor() {
         instance = it
     }
 
-    private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    // Callbacks run on the main thread, like on iOS.
+    private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val handler = Handler(Looper.getMainLooper())
     // Self-rescheduling progress poller: only re-posts itself while playing,
     // so it stops automatically when playback pauses or ends.
@@ -106,7 +107,7 @@ actual class PlatformMediaPlayer actual constructor() {
     // </editor-fold>
 
     actual fun playItem(mediaPlayerItem: MediaPlayerItem) {
-        _metadata.value = StreamMetadata(null, null)
+        _metadata.value = StreamMetadata.EMPTY
         val mediaItem = MediaItem.Builder()
             .setUri(mediaPlayerItem.url)
             .setMediaMetadata(mediaPlayerItem.toMediaMetadata())
@@ -132,7 +133,7 @@ actual class PlatformMediaPlayer actual constructor() {
     actual fun stop() {
         exoPlayer.stop()
         _state.value = PlaybackState.STOPPED
-        _metadata.value = StreamMetadata(null, null)
+        _metadata.value = StreamMetadata.EMPTY
         handler.removeCallbacks(updateProgressRunnable)
         appContext.stopService(Intent(appContext, MediaPlayerService::class.java))
     }
@@ -158,32 +159,32 @@ actual class PlatformMediaPlayer actual constructor() {
         }
     }
 
-    actual fun subscribeState(callback: (PlaybackState) -> Unit) {
-        coroutineScope.launch {
-            _state.collect { playbackState ->
-                callback(playbackState)
-            }
+    private fun subscribe(block: suspend CoroutineScope.() -> Unit): Subscription {
+        val job = coroutineScope.launch(block = block)
+        return Subscription { job.cancel() }
+    }
+
+    actual fun subscribeState(callback: (PlaybackState) -> Unit): Subscription = subscribe {
+        _state.collect { playbackState ->
+            callback(playbackState)
         }
     }
 
-    actual fun subscribeProgress(callback: (Progress) -> Unit) {
-        coroutineScope.launch {
-            _progress.filterNotNull().collect { progress ->
-                callback(progress)
-            }
+    actual fun subscribeProgress(callback: (Progress) -> Unit): Subscription = subscribe {
+        _progress.filterNotNull().collect { progress ->
+            callback(progress)
         }
     }
 
-    actual fun subscribeMetadata(callback: (StreamMetadata) -> Unit) {
-        coroutineScope.launch {
-            _metadata.filterNotNull().collect { metadata ->
-                callback(metadata)
-            }
+    actual fun subscribeMetadata(callback: (StreamMetadata) -> Unit): Subscription = subscribe {
+        _metadata.filterNotNull().collect { metadata ->
+            callback(metadata)
         }
     }
 
     // Release ExoPlayer resources
-    fun release() {
+    actual fun release() {
+        stop()
         exoPlayer.release()
         handler.removeCallbacksAndMessages(null)
         coroutineScope.cancel()

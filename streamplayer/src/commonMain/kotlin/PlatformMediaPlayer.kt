@@ -6,7 +6,14 @@ data class Progress(val elapsed : Double, val duration : Double)
  * Live in-stream metadata (HLS ID3 `TIT2` title / `TPE1` artist). Both fields null means
  * metadata was cleared because a new item started or playback stopped.
  */
-data class StreamMetadata(val title: String?, val artist: String?)
+data class StreamMetadata(val title: String?, val artist: String?) {
+    companion object {
+        val EMPTY = StreamMetadata(null, null)
+    }
+}
+
+/** Cancels one `subscribe…` callback. */
+fun interface Subscription { fun cancel() }
 
 enum class PlaybackState {
     PLAYING, PAUSED, STOPPED, BUFFERING, ERROR
@@ -25,6 +32,7 @@ interface PlatformMediaPlayerInterface {
     fun play()
 }
 
+/** Callbacks passed to the `subscribe…` functions are delivered on the main thread. */
 expect final class PlatformMediaPlayer constructor() {
     fun playItem(mediaPlayerItem: MediaPlayerItem)
     fun play()
@@ -41,7 +49,10 @@ expect final class PlatformMediaPlayer constructor() {
      */
     fun updateMetadata(mediaPlayerItem: MediaPlayerItem)
 
-    fun subscribeState(callback: (PlaybackState) -> Unit)
-    fun subscribeProgress(callback: (Progress) -> Unit)
-    fun subscribeMetadata(callback: (StreamMetadata) -> Unit)
+    fun subscribeState(callback: (PlaybackState) -> Unit): Subscription
+    fun subscribeProgress(callback: (Progress) -> Unit): Subscription
+    fun subscribeMetadata(callback: (StreamMetadata) -> Unit): Subscription
+
+    /** Stops playback and releases the player; the instance must not be used afterwards. */
+    fun release()
 }
