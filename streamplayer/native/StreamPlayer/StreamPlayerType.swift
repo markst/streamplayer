@@ -1,12 +1,12 @@
 import Combine
 import Foundation
-import AVFoundation
 
 public protocol StreamPlayerType: AnyObject {
     var state: AnyPublisher<StreamPlayerState, Never> { get }
     var playProgress: AnyPublisher<PlaybackProgress, Never> { get }
     var isPlaying: AnyPublisher<Bool, Never> { get }
     var didPlayToEndTime: AnyPublisher<NowPlayingInfo?, Never> { get }
+    var timedMetadata: AnyPublisher<TimedMetadata, Never> { get }
 
     func play(url: URL, at position: NSNumber?, info: NowPlayingInfo?)
 

@@ -164,6 +164,24 @@ import os
             .eraseToAnyPublisher()
     }()
 
+    /// Emits `.empty` when the item changes or is cleared, then each ID3 title/artist update.
+    public lazy var timedMetadata: AnyPublisher<TimedMetadata, Never> = {
+        player
+            .publisher(for: \.currentItem)
+            .map { item -> AnyPublisher<TimedMetadata, Never> in
+                guard let item = item as? CustomAVPlayerItem else {
+                    return Just(TimedMetadata.empty).eraseToAnyPublisher()
+                }
+                return item.pushedMetadata
+                    .prepend(.empty)
+                    .eraseToAnyPublisher()
+            }
+            .switchToLatest()
+            .removeDuplicates()
+            .share()
+            .eraseToAnyPublisher()
+    }()
+
     // MARK: - Playback Controls
 
     /// Plain-types overload for callers that cannot construct a `NowPlayingInfo` (Kotlin).

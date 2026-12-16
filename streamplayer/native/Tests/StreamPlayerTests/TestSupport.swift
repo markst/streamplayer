@@ -29,6 +29,7 @@ final class FakeStreamPlayer: StreamPlayerType {
     var playProgress: AnyPublisher<PlaybackProgress, Never> { progressSubject.eraseToAnyPublisher() }
     var isPlaying: AnyPublisher<Bool, Never> { Empty().eraseToAnyPublisher() }
     var didPlayToEndTime: AnyPublisher<NowPlayingInfo?, Never> { Empty().eraseToAnyPublisher() }
+    var timedMetadata: AnyPublisher<TimedMetadata, Never> { Empty().eraseToAnyPublisher() }
 
     func play(url: URL, at position: NSNumber?, info: NowPlayingInfo?) {}
     func play() {}
