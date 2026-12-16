@@ -46,13 +46,17 @@ actual class PlatformMediaPlayer actual constructor() {
     // Callbacks run on the main thread, like on iOS.
     private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val handler = Handler(Looper.getMainLooper())
+    private val queue = QueueController(exoPlayer, handler)
     // Self-rescheduling progress poller: only re-posts itself while playing,
     // so it stops automatically when playback pauses or ends.
     private val updateProgressRunnable = object : Runnable {
         override fun run() {
             val currentPosition = exoPlayer.currentPosition
             val duration = exoPlayer.duration.takeIf { it != C.TIME_UNSET } ?: 0L
-            _progress.value = Progress((currentPosition.toDouble() / 1000), (duration.toDouble() / 1000))
+            val elapsedSeconds = currentPosition.toDouble() / 1000
+            val durationSeconds = duration.toDouble() / 1000
+            _progress.value = Progress(elapsedSeconds, durationSeconds)
+            queue.onProgress(elapsedSeconds, durationSeconds)
             if (exoPlayer.isPlaying) {
                 handler.postDelayed(this, POLL_INTERVAL_MS)
             }
@@ -76,8 +80,16 @@ actual class PlatformMediaPlayer actual constructor() {
                     // play/pause transitions while in STATE_READY are handled by
                     // onIsPlayingChanged below, since the state integer does not change.
                     Player.STATE_READY -> _state.value = if (exoPlayer.isPlaying) PlaybackState.PLAYING else PlaybackState.PAUSED
-                    Player.STATE_ENDED -> _state.value = PlaybackState.STOPPED
+                    Player.STATE_ENDED -> {
+                        _state.value = PlaybackState.STOPPED
+                        queue.onEnded()
+                    }
                 }
+            }
+
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                _metadata.value = StreamMetadata.EMPTY
+                queue.onMediaItemTransition(mediaItem, reason)
             }
 
             // onPlaybackStateChanged does not re-fire when play()/pause() is called while
@@ -111,6 +123,7 @@ actual class PlatformMediaPlayer actual constructor() {
     // </editor-fold>
 
     actual fun playItem(mediaPlayerItem: MediaPlayerItem) {
+        queue.clear()
         _metadata.value = StreamMetadata.EMPTY
         val mediaItem = MediaItem.Builder()
             .setUri(mediaPlayerItem.url)
@@ -119,6 +132,10 @@ actual class PlatformMediaPlayer actual constructor() {
         exoPlayer.setMediaItem(mediaItem)
         exoPlayer.prepare()
         play()
+        startPlaybackService()
+    }
+
+    private fun startPlaybackService() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             appContext.startForegroundService(Intent(appContext, MediaPlayerService::class.java))
         }
@@ -135,6 +152,7 @@ actual class PlatformMediaPlayer actual constructor() {
     }
 
     actual fun stop() {
+        queue.clear()
         exoPlayer.stop()
         _state.value = PlaybackState.STOPPED
         _metadata.value = StreamMetadata.EMPTY
@@ -189,6 +207,23 @@ actual class PlatformMediaPlayer actual constructor() {
     actual fun subscribeError(callback: (PlaybackError) -> Unit): Subscription = subscribe {
         _errors.collect { error ->
             callback(error)
+        }
+    }
+
+    actual fun playQueue(items: List<QueueItem>, startIndex: Int, resolver: QueueItemResolver) {
+        queue.play(items, startIndex, resolver)
+        startPlaybackService()
+    }
+
+    actual fun nextItem() = queue.next()
+
+    actual fun previousItem() = queue.previous()
+
+    actual fun jumpToItem(index: Int) = queue.jump(index)
+
+    actual fun subscribeQueue(callback: (QueueState?) -> Unit): Subscription = subscribe {
+        queue.state.collect { state ->
+            callback(state)
         }
     }
 

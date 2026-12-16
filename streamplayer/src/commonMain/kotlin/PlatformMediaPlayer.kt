@@ -31,10 +31,6 @@ interface MediaPlayerItem {
     val artworkUrl: String?
 }
 
-interface PlatformMediaPlayerInterface {
-    fun play()
-}
-
 /** One entry in a playback queue. `id` is app-defined and handed back to the resolver (e.g. a track permalink). */
 data class QueueItem(val id: String, val title: String, val artist: String?, val artworkUrl: String?, val duration: Double?)
 
@@ -67,6 +63,14 @@ expect final class PlatformMediaPlayer constructor() {
     fun subscribeProgress(callback: (Progress) -> Unit): Subscription
     fun subscribeMetadata(callback: (StreamMetadata) -> Unit): Subscription
     fun subscribeError(callback: (PlaybackError) -> Unit): Subscription
+
+    fun playQueue(items: List<QueueItem>, startIndex: Int, resolver: QueueItemResolver)
+
+    fun nextItem()
+    fun previousItem()
+    fun jumpToItem(index: Int)
+    /** Called with null when no queue is playing. */
+    fun subscribeQueue(callback: (QueueState?) -> Unit): Subscription
 
     /** Stops playback and releases the player; the instance must not be used afterwards. */
     fun release()
