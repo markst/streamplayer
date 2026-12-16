@@ -13,12 +13,16 @@ public final class NowPlayingInfo: NSObject {
     let title: String
     let artist: String?
     let artwork: PlatformImage?
+    let artworkURL: URL?
     let duration: Double?
 
-    public init(title: String, artist: String? = nil, artwork: PlatformImage? = nil, duration: Double? = nil) {
+    /// Pass `artworkURL` and the player's `ArtworkResolving` fetches the image asynchronously: Now Playing
+    /// shows the text immediately and the image once it arrives. An explicit `artwork` takes precedence.
+    public init(title: String, artist: String? = nil, artwork: PlatformImage? = nil, artworkURL: URL? = nil, duration: Double? = nil) {
         self.title = title
         self.artist = artist
         self.artwork = artwork
+        self.artworkURL = artworkURL
         self.duration = duration
     }
 }
