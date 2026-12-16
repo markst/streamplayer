@@ -9,6 +9,7 @@ import swiftPMImport.dev.markturnip.streamplayer.PlayerSubscription
 import swiftPMImport.dev.markturnip.streamplayer.cancelSubscriptions
 import swiftPMImport.dev.markturnip.streamplayer.subscribeErrorWithCallback
 import kotlinx.cinterop.ExperimentalForeignApi
+import swiftPMImport.dev.markturnip.streamplayer.addQueueItems
 import swiftPMImport.dev.markturnip.streamplayer.jumpToQueueIndex
 import swiftPMImport.dev.markturnip.streamplayer.nextQueueItem
 import swiftPMImport.dev.markturnip.streamplayer.playQueueItems
@@ -73,6 +74,10 @@ actual class PlatformMediaPlayer actual constructor() : MediaPlayController() {
     actual fun release() {
         stop()
         cancelSubscriptions()
+    }
+
+    actual fun addToQueue(items: List<QueueItem>) {
+        addQueueItems(items.map { it.toNative() })
     }
 
     actual fun nextItem() {

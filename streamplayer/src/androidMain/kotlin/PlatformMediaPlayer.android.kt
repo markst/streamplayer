@@ -215,6 +215,8 @@ actual class PlatformMediaPlayer actual constructor() {
         startPlaybackService()
     }
 
+    actual fun addToQueue(items: List<QueueItem>) = queue.append(items)
+
     actual fun nextItem() = queue.next()
 
     actual fun previousItem() = queue.previous()

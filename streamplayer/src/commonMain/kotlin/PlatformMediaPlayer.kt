@@ -65,6 +65,11 @@ expect final class PlatformMediaPlayer constructor() {
     fun subscribeError(callback: (PlaybackError) -> Unit): Subscription
 
     fun playQueue(items: List<QueueItem>, startIndex: Int, resolver: QueueItemResolver)
+    /**
+     * Appends items to the playing queue without interrupting the current item; they are resolved with the
+     * queue's resolver. Does nothing when no queue is playing.
+     */
+    fun addToQueue(items: List<QueueItem>)
 
     fun nextItem()
     fun previousItem()
