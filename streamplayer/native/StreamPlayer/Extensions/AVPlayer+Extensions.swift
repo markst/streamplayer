@@ -3,7 +3,7 @@ import Combine
 
 extension AVPlayer {
     func periodicTimePublisher(
-        forInterval interval: CMTime = CMTime(seconds: 0.5, preferredTimescale: CMTimeScale(NSEC_PER_SEC)),
+        forInterval interval: CMTime = CMTime(seconds: 0.5),
         queue: DispatchQueue? = nil
     ) -> AnyPublisher<CMTime, Never> {
         Publisher(
@@ -12,6 +12,13 @@ extension AVPlayer {
             queue: queue
         )
         .eraseToAnyPublisher()
+    }
+}
+
+extension AVPlayer {
+    /// Seeks to the exact position, without the tolerance AVPlayer applies by default.
+    func seekExactly(to seconds: TimeInterval) {
+        seek(to: CMTime(seconds: seconds), toleranceBefore: .zero, toleranceAfter: .zero)
     }
 }
 

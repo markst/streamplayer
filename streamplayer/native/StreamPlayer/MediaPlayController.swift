@@ -192,11 +192,7 @@ import os
         player.replaceCurrentItem(with: playerItem)
 
         if let startTime = position?.doubleValue {
-            player.seek(
-                to: CMTime(seconds: startTime, preferredTimescale: CMTimeScale(NSEC_PER_SEC)),
-                toleranceBefore: .zero,
-                toleranceAfter: .zero
-            )
+            player.seekExactly(to: startTime)
         }
 
         player.play()
@@ -237,7 +233,7 @@ import os
 
     @objc public func seek(position: TimeInterval) {
         Logger.player.debug("seek")
-        player.seek(to: CMTime(seconds: position, preferredTimescale: CMTimeScale(NSEC_PER_SEC)))
+        player.seek(to: CMTime(seconds: position))
     }
 
     
