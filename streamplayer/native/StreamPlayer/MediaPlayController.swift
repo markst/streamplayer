@@ -276,23 +276,4 @@ import os
         guard player.currentTime().isValidCMTime else { return nil }
         return NSNumber(value: player.currentTime().seconds)
     }
-    
-    // MARK: - Subscriptions
-
-    @objc public func subscribeProgress(callback: @escaping (_ progress: TimeInterval, _ duration: TimeInterval) -> Void) {
-        playProgress
-            .map { ($0.elapsed, $0.duration) }
-            .sink(receiveValue: callback)
-            .store(in: &cancellables)
-    }
-
-    @objc public func subscribeState(callback: @escaping (StreamPlayerState) -> Void) {
-        state
-            .sink(receiveValue: callback)
-            .store(in: &cancellables)
-    }
-
-    @objc public func cancelSubscriptions() {
-        cancellables.removeAll()
-    }
 }

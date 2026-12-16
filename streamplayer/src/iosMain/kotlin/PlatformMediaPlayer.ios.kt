@@ -6,6 +6,8 @@ import swiftPMImport.dev.markturnip.streamplayer.StreamPlayerStatePaused
 import swiftPMImport.dev.markturnip.streamplayer.StreamPlayerStatePlaying
 import swiftPMImport.dev.markturnip.streamplayer.StreamPlayerStateStopped
 import kotlinx.cinterop.ExperimentalForeignApi
+import swiftPMImport.dev.markturnip.streamplayer.subscribeProgressWithCallback
+import swiftPMImport.dev.markturnip.streamplayer.subscribeStateWithCallback
 
 @OptIn(ExperimentalForeignApi::class)
 actual class PlatformMediaPlayer actual constructor() : MediaPlayController() {
