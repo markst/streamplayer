@@ -9,6 +9,7 @@ import android.os.Looper
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
@@ -41,7 +42,7 @@ actual class PlatformMediaPlayer actual constructor() {
     private val updateProgressRunnable = object : Runnable {
         override fun run() {
             val currentPosition = exoPlayer.currentPosition
-            val duration = exoPlayer.duration
+            val duration = exoPlayer.duration.takeIf { it != C.TIME_UNSET } ?: 0L
             _progress.value = Progress((currentPosition.toDouble() / 1000), (duration.toDouble() / 1000))
             if (exoPlayer.isPlaying) {
                 handler.postDelayed(this, POLL_INTERVAL_MS)
