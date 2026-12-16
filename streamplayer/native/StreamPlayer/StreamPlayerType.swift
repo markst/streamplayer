@@ -4,7 +4,6 @@ import AVFoundation
 
 public protocol StreamPlayerType {
     var state: AnyPublisher<StreamPlayerState, Never> { get }
-    var playbackState: AnyPublisher<StreamPlayerPlaybackState, Never> { get }
     var playProgress: AnyPublisher<Progress, Never> { get }
     var isPlaying: AnyPublisher<Bool, Never> { get }
     var didPlayToEndTime: AnyPublisher<NowPlayingInfo?, Never> { get }

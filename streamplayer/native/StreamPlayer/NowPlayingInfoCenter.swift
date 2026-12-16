@@ -27,15 +27,14 @@ public class NowPlayingInfoCenter {
         publisher: AnyPublisher<NowPlayingInfo?, Never>
     ) {
         Publishers
-            .CombineLatest4(
+            .CombineLatest3(
                 streamPlayer.state,
-                streamPlayer.playbackState,
                 streamPlayer.playProgress
                     .throttle(for: .seconds(5), scheduler: DispatchQueue.main, latest: true),
                 publisher
             )
-            .sink { [weak self] (state, playbackState, playProgress, info) in
-                if case .failed = playbackState {
+            .sink { [weak self] (state, playProgress, info) in
+                if state == .failed {
                     MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
                 } else {
                     self?.updateNowPlaying(info: info, state: state, progress: playProgress)
@@ -50,7 +49,7 @@ public class NowPlayingInfoCenter {
                     return .paused
                 case .playing, .buffering:
                     return .playing
-                case .stopped:
+                case .stopped, .failed:
                     return .stopped
                 }
             }

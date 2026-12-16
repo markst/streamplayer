@@ -76,37 +76,16 @@ import os
     }()
 
     public lazy var state: AnyPublisher<StreamPlayerState, Never> = {
-        player.publisher(for: \.timeControlStatus)
-            .map { status in
-                switch status {
-                case .paused:
-                    return .paused
-                case .waitingToPlayAtSpecifiedRate:
-                    return .buffering
-                case .playing:
-                    return .playing
-                @unknown default:
-                    return .stopped
-                }
+        let itemStatus = player.publisher(for: \.currentItem)
+            .map { item -> AnyPublisher<AVPlayerItem.Status?, Never> in
+                guard let item else { return Just(nil).eraseToAnyPublisher() }
+                return item.publisher(for: \.status).map(Optional.some).eraseToAnyPublisher()
             }
-            .share()
-            .eraseToAnyPublisher()
-    }()
-
-    public lazy var playbackState: AnyPublisher<StreamPlayerPlaybackState, Never> = {
-        player.publisher(for: \.status)
-            .map { status in
-                switch status {
-                case .readyToPlay:
-                    return .readyToPlay
-                case .failed:
-                    return .failed
-                case .unknown:
-                    return .buffering
-                @unknown default:
-                    return .buffering
-                }
-            }
+            .switchToLatest()
+        return Publishers
+            .CombineLatest(player.publisher(for: \.timeControlStatus), itemStatus)
+            .map { StreamPlayerState.from(timeControlStatus: $0, itemStatus: $1) }
+            .removeDuplicates()
             .share()
             .eraseToAnyPublisher()
     }()

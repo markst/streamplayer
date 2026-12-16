@@ -1,6 +1,7 @@
 package dev.markturnip.streamplayer
 import swiftPMImport.dev.markturnip.streamplayer.MediaPlayController
 import swiftPMImport.dev.markturnip.streamplayer.StreamPlayerStateBuffering
+import swiftPMImport.dev.markturnip.streamplayer.StreamPlayerStateFailed
 import swiftPMImport.dev.markturnip.streamplayer.StreamPlayerStatePaused
 import swiftPMImport.dev.markturnip.streamplayer.StreamPlayerStatePlaying
 import swiftPMImport.dev.markturnip.streamplayer.StreamPlayerStateStopped
@@ -19,6 +20,7 @@ actual class PlatformMediaPlayer actual constructor() : MediaPlayController() {
                 StreamPlayerStatePlaying -> callback(PlaybackState.PLAYING)
                 StreamPlayerStateStopped -> callback(PlaybackState.STOPPED)
                 StreamPlayerStateBuffering -> callback(PlaybackState.BUFFERING)
+                StreamPlayerStateFailed -> callback(PlaybackState.ERROR)
                 else -> {
                     callback(PlaybackState.STOPPED)
                 }
