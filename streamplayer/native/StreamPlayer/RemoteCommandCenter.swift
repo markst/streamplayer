@@ -13,6 +13,7 @@ class RemoteCommandCenter {
     private let commandCenter: MPRemoteCommandCenter
     @Published
     private var state: StreamPlayerState = .stopped
+    private var cancellables: Set<AnyCancellable> = []
     /// Registered command targets; closure targets are removed by the token `addTarget` returned.
     private var targets: [(command: MPRemoteCommand, token: Any)] = []
 
@@ -20,11 +21,24 @@ class RemoteCommandCenter {
 
     init(
         streamPlayer: StreamPlayerType,
+        nowPlayingInfo: AnyPublisher<NowPlayingInfo?, Never>,
         commandCenter: MPRemoteCommandCenter = .shared()
     ) {
         self.streamPlayer = streamPlayer
         self.commandCenter = commandCenter
         streamPlayer.state.assign(to: &$state)
+
+        // Skip and seek only make sense for items with a duration that are not live streams.
+        // Servers that answer range requests (most Icecast) make AVPlayer report a large finite
+        // duration for a live stream, so `NowPlayingInfo.isLive` takes precedence over it.
+        Publishers.CombineLatest(
+            streamPlayer.playProgress.map { $0.duration > 0 },
+            nowPlayingInfo.map { $0?.isLive ?? false }
+        )
+        .map { hasDuration, isLive in hasDuration && !isLive }
+        .removeDuplicates()
+        .sink { [weak self] seekable in self?.setSeekingEnabled(seekable) }
+        .store(in: &cancellables)
 
         setupRemoteCommandCenter()
     }
@@ -101,9 +115,10 @@ class RemoteCommandCenter {
         }
     }
 
-    /// Toggle the skip buttons visibility, such as when live stream.
-    func skip(enabled: Bool) {
+    /// Toggle the skip and seek commands, such as when a live stream has no duration to seek in.
+    private func setSeekingEnabled(_ enabled: Bool) {
         commandCenter.skipForwardCommand.isEnabled = enabled
         commandCenter.skipBackwardCommand.isEnabled = enabled
+        commandCenter.changePlaybackPositionCommand.isEnabled = enabled
     }
 }
