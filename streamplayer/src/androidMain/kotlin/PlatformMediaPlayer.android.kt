@@ -130,7 +130,7 @@ actual class PlatformMediaPlayer actual constructor() {
     }
 
     actual fun skip(delta: Double) {
-        exoPlayer.seekTo(exoPlayer.currentPosition + delta.toLong() * 1000)
+        exoPlayer.seekTo(exoPlayer.currentPosition + (delta * 1000).toLong())
     }
 
     actual fun seekWithPosition(position: Double) {
