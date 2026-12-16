@@ -24,26 +24,26 @@ import os
         self.audioSession = AudioSessionController(notificationCenter: .default)
 
         super.init()
-        configure()
+        configure(artworkResolver: URLSessionArtworkResolver())
     }
 
-    public init(notificationCenter: NotificationCenter) {
+    public init(artworkResolver: ArtworkResolving, notificationCenter: NotificationCenter = .default) {
         self.player = AVQueuePlayer()
         self.notificationCenter = notificationCenter
         self.audioSession = AudioSessionController(notificationCenter: notificationCenter)
 
         super.init()
-        configure()
+        configure(artworkResolver: artworkResolver)
     }
 
-    private func configure() {
+    private func configure(artworkResolver: ArtworkResolving) {
         self.remoteCommandCenter = .init(
             streamPlayer: self
         )
         self.nowPlayingInfoCenter = .init(
             streamPlayer: self,
             nowPlayingInfo: $nowPlayingInfo.eraseToAnyPublisher(),
-            artworkResolver: URLSessionArtworkResolver()
+            artworkResolver: artworkResolver
         )
 
         audioSession.commands
