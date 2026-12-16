@@ -166,6 +166,12 @@ import os
 
     // MARK: - Playback Controls
 
+    /// Plain-types overload for callers that cannot construct a `NowPlayingInfo` (Kotlin).
+    /// `artist` is shown as the subtitle; `isLive` hides skip/seek and the progress bar.
+    @objc public func play(url: URL, title: String, artist: String?, artworkURL: URL?, isLive: Bool) {
+        play(url: url, at: nil, info: NowPlayingInfo(title: title, artist: artist, artworkURL: artworkURL, isLive: isLive))
+    }
+
     @objc public func play(url: URL, at position: NSNumber? = nil, info: NowPlayingInfo? = nil) {
         Logger.player.debug("play \(url.absoluteString) at \(position?.doubleValue ?? 0)")
         audioSession.activate()
