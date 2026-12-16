@@ -30,6 +30,14 @@ It can serve as a native iOS component:
 
 ![Swift Package](docs/media/swift-package.png)
 
+Add it with Swift Package Manager (iOS 14+, macOS 13+):
+
+```swift
+.package(url: "https://github.com/markst/radioplayer-kt", branch: "main")
+```
+
+then depend on the `StreamPlayer` product.
+
 ## Android Package
 
 On Android, it utilizes ExoPlayer, a powerful and flexible media player.
