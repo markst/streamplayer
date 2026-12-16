@@ -113,6 +113,20 @@ For internet-radio streams, `PlatformMediaPlayer.playItem(item)` on iOS now uses
 
 Current track: AVPlayer treats most Shoutcast/Icecast servers as seekable files and never surfaces their in-band ICY metadata, so it only reports HLS/ID3 metadata through `subscribeMetadata`. Apps that need ICY titles for those servers should read them themselves and publish them with `updateNowPlaying(title: nil, artist: …, artworkURL: nil)`.
 
+### Queue
+
+Play a list of items whose streams are only known when they are about to play (for example tracks that need an API call to get a signed URL):
+
+```kotlin
+player.playQueue(items, startIndex = 0) { item, completion ->
+    api.resolve(item.id) { url -> completion(ResolvedQueueItem(url, null, null, null), null) }
+}
+player.subscribeQueue { state -> /* state?.items, state?.currentIndex; null when no queue is playing */ }
+player.nextItem(); player.previousItem(); player.jumpToItem(2)
+```
+
+The resolver runs when an item is reached, and the next item is resolved about 30 seconds before the current one ends so the hand-off is gapless. Call `completion` exactly once: with a result, or with null and an error message, which leaves the queue where it is so the app can retry or move on. `previousItem()` restarts the current item when it is more than 3 seconds in. `addToQueue(items)` appends items to the playing queue without interrupting the current track (they use the queue's resolver; it does nothing when no queue is playing). Non-null fields of `ResolvedQueueItem` override the item's own title, artist and artwork. Works on iOS and Android.
+
 ### Lifecycle
 
 Every `subscribe…` function returns a `Subscription`; call `cancel()` to stop that callback. Callbacks are delivered on the main thread. `subscribeError` reports playback failures as a platform error code (`PlaybackException.errorCode` on Android, `NSError.code` on iOS, e.g. -11828 "cannot open" for an unsupported stream format) and a message. Call `release()` when the player is no longer needed: it stops playback and frees the player.
