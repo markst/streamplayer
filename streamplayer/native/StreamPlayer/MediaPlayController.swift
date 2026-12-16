@@ -202,6 +202,7 @@ import os
         Logger.player.debug("stop")
         player.pause()
         player.replaceCurrentItem(with: nil)
+        nowPlayingInfo = nil
     }
 
     @objc public func togglePlaying() {
