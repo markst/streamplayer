@@ -33,7 +33,7 @@ It can serve as a native iOS component:
 Add it with Swift Package Manager (iOS 14+, macOS 13+):
 
 ```swift
-.package(url: "https://github.com/markst/radioplayer-kt", branch: "main")
+.package(url: "https://github.com/markst/streamplayer", branch: "main")
 ```
 
 then depend on the `StreamPlayer` product.
