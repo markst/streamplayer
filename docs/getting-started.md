@@ -93,25 +93,4 @@ player.play(
 
 The Swift API is Combine publishers. The callback API (`subscribeState`, `subscribeProgress`, ...) exists for Objective-C and Kotlin callers.
 
-### Swift (iOS and macOS)
-
-```swift
-import StreamPlayer
-import Combine
-
-let player = MediaPlayController()
-var bag = Set<AnyCancellable>()
-
-player.state.sink { state in /* .playing, .paused, .buffering, .stopped, .failed */ }.store(in: &bag)
-player.playProgress.sink { progress in /* progress.elapsed, progress.duration */ }.store(in: &bag)
-
-player.play(
-    url: URL(string: "https://example.com/live/stream.aac")!,
-    at: nil,
-    info: NowPlayingInfo(title: "My Station", artist: "Now playing", artworkURL: logoURL, isLive: true)
-)
-```
-
-The Swift API is Combine publishers. The callback API (`subscribeState`, `subscribeProgress`, ...) exists for Objective-C and Kotlin callers.
-
 More, such as stream metadata, the queue and video, is in [Features](features.md).
